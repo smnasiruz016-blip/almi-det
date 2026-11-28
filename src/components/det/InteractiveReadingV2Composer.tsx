@@ -164,12 +164,18 @@ export function InteractiveReadingV2Composer({ attemptId, prompt, view: initialV
               textWords.forEach((w, i) => {
                 if (w.start > pos) out.push(<span key={`g${i}`}>{t.slice(pos, w.start)}</span>);
                 const on = lo !== null && hi !== null && i >= lo && i <= hi;
+                // punctuation right after a word stays on the same line as the word
+                const next = textWords[i + 1]?.start ?? t.length;
+                const tail = /^[^\s]*/.exec(t.slice(w.end, next))?.[0] ?? "";
                 out.push(
-                  <button key={i} type="button" onClick={() => tapWord(i)} className={`rounded px-0.5 ${on ? "bg-almi-accent/40 text-almi-ink" : "hover:bg-almi-accent/15"}`}>
-                    {w.word}
-                  </button>,
+                  <span key={i} className="whitespace-nowrap">
+                    <button type="button" onClick={() => tapWord(i)} className={`rounded-sm ${on ? "bg-almi-accent/40 text-almi-ink" : "hover:bg-almi-accent/15"}`}>
+                      {w.word}
+                    </button>
+                    {tail}
+                  </span>,
                 );
-                pos = w.end;
+                pos = w.end + tail.length;
               });
               if (pos < t.length) out.push(<span key="end">{t.slice(pos)}</span>);
               return out;
