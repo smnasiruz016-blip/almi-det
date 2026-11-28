@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* RR-421: the lively UI kit (mechanics) and AlmiDET's tokens for it. */
+@import "../lively/lively.css";
+@import "../lively/theme.almidet.css";
 
 /* AlmiWorld family brand tokens (sunrise coral) — extracted from almiworld.com,
  * shared verbatim across every product. Reused via Tailwind utilities

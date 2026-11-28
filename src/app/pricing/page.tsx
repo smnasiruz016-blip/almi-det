@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isBillingEnabled } from "@/lib/billing/plans";
 // Family GlobalHeader + GlobalFooter come from the root layout.
 import { PricingCheckoutButton } from "./PricingCheckoutButton";
+import { Icon } from "@/lively/icons";
 
 export const metadata: Metadata = {
   title: "Pricing — try free for 48 hours, no card",
@@ -30,14 +31,20 @@ export default async function PricingPage({
   const billingLive = isBillingEnabled();
 
   return (
-    <div className="flex flex-1 flex-col bg-almi-bg">
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
-        <div className="text-center">
-          <h1 className="text-4xl font-semibold text-almi-ink">Try free for 48 hours, no card. Then $12/month.</h1>
-          <p className="mt-3 text-base text-almi-text-muted">
-            One subscription. Honest AI feedback and full-length practice. Cancel anytime.
-          </p>
-        </div>
+    <div className="flex flex-1 flex-col" style={{ background: "var(--lv-soft)" }}>
+      {/* RR-421: a full-width coloured band; the plan card rises out of it */}
+      <section className="lv-tone-deep relative isolate overflow-hidden px-6 pb-36 pt-14 text-center sm:pt-20">
+        <svg aria-hidden className="pointer-events-none absolute inset-0 -z-10 h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 400">
+          <circle cx="1060" cy="60" r="190" fill="var(--lv-deep-2)" />
+          <circle cx="140" cy="380" r="150" fill="var(--lv-deep-2)" opacity="0.8" />
+        </svg>
+        <p className="lv-eyebrow lv-accent-text">Pricing</p>
+        <h1 className="lv-h1 mx-auto mt-3 max-w-3xl text-balance">
+          Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
+        </h1>
+        <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">One subscription. Honest AI feedback and full-length practice. Cancel anytime.</p>
+      </section>
+      <main className="mx-auto -mt-28 w-full max-w-5xl flex-1 px-6 pb-16">
 
         {params.cancelled && (
           <p className="mx-auto mt-6 max-w-md rounded-xl border border-almi-bg-peach bg-almi-paper px-4 py-3 text-center text-sm text-almi-text">
@@ -51,7 +58,7 @@ export default async function PricingPage({
           </p>
         )}
 
-        <div className="mx-auto mt-10 grid max-w-md gap-6">
+        <div className="mx-auto grid max-w-md gap-6">
           <PlanCard
             name="Pro"
             price="$12"
@@ -97,26 +104,25 @@ function PlanCard({
   return (
     <div
       className={
-        "rounded-2xl border bg-almi-paper p-8 shadow-sm " +
-        (featured ? "border-almi-coral/40 ring-2 ring-almi-coral/20" : "border-almi-bg-peach")
+        "lv-card relative p-8 shadow-2xl " + (featured ? "ring-4 ring-[var(--lv-brand)]" : "")
       }
     >
       {featured && (
-        <p className="mb-3 inline-block rounded-md bg-almi-coral px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-almi-ink">
-          Best value
+        <p className="lv-chip mb-3" style={{ background: "var(--lv-brand)", color: "var(--lv-on-brand)" }}>
+          One plan, everything included
         </p>
       )}
-      <h2 className="text-xl font-semibold text-almi-ink">{name}</h2>
+      <h2 className="text-2xl font-extrabold text-almi-ink">{name}</h2>
       <p className="mt-2">
-        <span className="text-4xl font-bold text-almi-ink">{price}</span>
+        <span className="text-6xl font-extrabold text-almi-ink">{price}</span>
         <span className="text-almi-text-muted">{period}</span>
       </p>
       <p className="mt-2 text-sm text-almi-text-muted">{blurb}</p>
 
-      <ul className="mt-6 space-y-2 text-sm text-almi-text">
+      <ul className="mt-6 space-y-3 text-base text-almi-text">
         {features.map((f) => (
-          <li key={f} className="flex items-start gap-2">
-            <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-almi-teal" />
+          <li key={f} className="flex items-start gap-3">
+            <Icon.Check size={22} className="mt-0.5 flex-shrink-0" style={{ color: "var(--lv-brand-ink)" }} />
             <span>{f}</span>
           </li>
         ))}
@@ -126,8 +132,7 @@ function PlanCard({
         {!isLoggedIn ? (
           <Link
             href="/signup"
-            className="inline-flex w-full min-h-[44px] items-center justify-center bg-almi-coral px-6 py-3 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep"
-            style={{ borderRadius: 9999 }}
+            className="lv-btn lv-btn-primary w-full"
           >
             Try free for 48 hours, no card
           </Link>

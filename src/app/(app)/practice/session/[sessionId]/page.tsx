@@ -60,7 +60,7 @@ export default async function SessionPage({
         <form action={advance}>
           <button
             type="submit"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep"
+            className="lv-btn lv-btn-primary"
           >
             {isLast ? "See results →" : "Next question →"}
           </button>

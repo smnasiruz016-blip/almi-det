@@ -38,6 +38,8 @@ jobs:
         run: node scripts/gates/family-nav.mjs
       - name: text contrast gate (RR-400, WCAG AA text shades)
         run: node scripts/gates/text-contrast.mjs
+      - name: lively contrast gate (RR-421, every lively text/background pair at WCAG AA)
+        run: node scripts/gates/lively-contrast.mjs
       - name: public honesty gate (RR-419, L/S/R/W subscores, no unscored claim, no invented social proof)
         run: node scripts/gates/public-honesty.mjs
 
@@ -65,6 +67,10 @@ jobs:
       # pinned inputs' md5 (no DB, no network). The local-Postgres write test needs PostgreSQL binaries and runs on the owner's machine.
       - name: RR-419 tests
         run: npx tsx scripts/rr419/rr419.test.mts && npx tsx scripts/rr419/score-model.test.mts
+
+      # RR-421: the design gates must still turn RED on a fake social-proof line and on a low-contrast theme colour
+      - name: RR-421 design sabotage
+        run: node scripts/rr421/sabotage-design.mjs
 
       - name: Content gates
         run: npm run gate:all
