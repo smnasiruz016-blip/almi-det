@@ -14,14 +14,17 @@ function frame(payload: Buffer, opcode = 0x2): Buffer {
   return Buffer.concat([head, payload]);
 }
 
-export function startWsTcpProxy(pgPort: number): Promise<{ port: number; server: Server }> {
+/** RR-419 fix 1: `oneWayDelayMs` delays every chunk in BOTH directions (order kept), so one round trip costs at least twice it: a slow line,
+ *  on purpose, for the timeout proof. */
+export function startWsTcpProxy(pgPort: number, oneWayDelayMs = 0): Promise<{ port: number; server: Server }> {
+  const later = (f: () => void) => (oneWayDelayMs > 0 ? setTimeout(f, oneWayDelayMs) : f());
   const server = createServer((_req, res) => { res.writeHead(426); res.end(); });
   server.on("upgrade", (req, socket: Duplex) => {
     const key = String(req.headers["sec-websocket-key"] ?? "");
     const accept = createHash("sha1").update(key + GUID).digest("base64");
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     const pg = connect(pgPort, "127.0.0.1");
-    pg.on("data", (d) => socket.write(frame(d)));
+    pg.on("data", (d) => later(() => socket.write(frame(d))));
     pg.on("close", () => socket.end());
     pg.on("error", () => socket.destroy());
     let buf = Buffer.alloc(0);
@@ -41,7 +44,7 @@ export function startWsTcpProxy(pgPort: number): Promise<{ port: number; server:
         buf = buf.subarray(off + len);
         if (op === 0x8) { socket.end(frame(Buffer.alloc(0), 0x8)); pg.end(); return; }
         if (op === 0x9) { socket.write(frame(payload, 0xa)); continue; }
-        if (op === 0x0 || op === 0x1 || op === 0x2) pg.write(payload);
+        if (op === 0x0 || op === 0x1 || op === 0x2) later(() => pg.write(payload));
       }
     });
     socket.on("close", () => pg.end());
