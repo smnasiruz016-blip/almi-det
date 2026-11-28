@@ -105,7 +105,7 @@ export default async function AccountPage({
       </section>
 
       <section className="rounded-2xl border border-almi-bg-peach bg-almi-bg p-6 text-center">
-        <p className="text-sm text-almi-text">Ready to practise for the Duolingo English Test?</p>
+        <p className="text-sm text-almi-text">Ready to practice for the Duolingo English Test?</p>
         <Link
           href="/practice"
           className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full bg-almi-coral px-6 py-3 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep"

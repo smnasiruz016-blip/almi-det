@@ -1,118 +1,76 @@
-// Maps per-skill practice estimates onto the four DET integrated subscores.
+// Maps practice evidence onto the four DET subscores.
 //
-// DET subscores each combine two skills (verified 2026-06-24):
-//   Literacy      = Reading + Writing
-//   Comprehension = Reading + Listening
-//   Conversation  = Speaking + Listening
-//   Production     = Speaking + Writing
+// RR-419 (DET-14): the 2026 DET reports four subscores — Listening, Speaking,
+// Reading and Writing — each 10–160, and an overall that is their average,
+// rounded up to the next score ending in 0 or 5 (DET Question Guide 2026,
+// "How Your Score Works"). One subscore per skill, so a practice task informs
+// exactly one subscore: the one for its skill.
 //
-// A single practice task exercises ONE skill, so it can only give provisional
-// evidence about the two subscores that skill feeds. We surface that honestly:
-// the other two subscores stay null ("not practised yet"), and a one-skill
-// subscore is flagged provisional in the UI rather than presented as settled.
+// AlmiDET shows each subscore as an honest practice RANGE. A subscore with no
+// practice is null ("not practiced yet"), never a guess. The overall range is
+// shown only when all four subscores have evidence, because an "average of
+// four" computed over two would be a different, invented number.
 
-import type {
-  DetSkill,
-  Range,
-  SubscoreEstimate,
-  SubscoreKey,
-} from "@/lib/det/types";
-import { SUBSCORE_KEYS } from "@/lib/det/types";
-import { rangeMidpoint, readinessBand, snapRange, type ReadinessBand } from "@/lib/det/scale";
+import type { DetSkill, Range, SubscoreEstimate, SubscoreKey } from "@/lib/det/types";
+import { SKILL_SUBSCORE, SUBSCORE_KEYS } from "@/lib/det/types";
+import {
+  overallFromSubscores,
+  rangeMidpoint,
+  readinessBand,
+  type ReadinessBand,
+} from "@/lib/det/scale";
 
-/** The two subscores each skill contributes to. */
+/** The subscore each skill feeds — one, its own (kept as a list for the registry). */
 export const SKILL_FEEDS: Record<DetSkill, SubscoreKey[]> = {
-  READING: ["literacy", "comprehension"],
-  WRITING: ["literacy", "production"],
-  LISTENING: ["comprehension", "conversation"],
-  SPEAKING: ["conversation", "production"],
+  READING: [SKILL_SUBSCORE.READING],
+  WRITING: [SKILL_SUBSCORE.WRITING],
+  LISTENING: [SKILL_SUBSCORE.LISTENING],
+  SPEAKING: [SKILL_SUBSCORE.SPEAKING],
 };
 
-/** The two skills each subscore combines. */
-export const SUBSCORE_SKILLS: Record<SubscoreKey, [DetSkill, DetSkill]> = {
-  literacy: ["READING", "WRITING"],
-  comprehension: ["READING", "LISTENING"],
-  conversation: ["SPEAKING", "LISTENING"],
-  production: ["SPEAKING", "WRITING"],
-};
-
-function emptyEstimate(): SubscoreEstimate {
-  return {
-    literacy: null,
-    comprehension: null,
-    conversation: null,
-    production: null,
-  };
+export function emptyEstimate(): SubscoreEstimate {
+  return { listening: null, speaking: null, reading: null, writing: null };
 }
 
-/** Elementwise average of two ranges (used when both skills have evidence). */
-function averageRanges(a: Range, b: Range): Range {
-  return snapRange((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-}
-
-/**
- * Build a subscore estimate from one skill's practice range — the single-task
- * case (Phase 2). Only the two subscores that skill feeds get a (provisional)
- * range; the rest stay null.
- */
-export function subscoreEstimateFromSkill(
-  skill: DetSkill,
-  skillRange: Range,
-): SubscoreEstimate {
+/** One skill's practice range as a subscore estimate (the single-task case). */
+export function subscoreEstimateFromSkill(skill: DetSkill, skillRange: Range): SubscoreEstimate {
   const out = emptyEstimate();
-  for (const key of SKILL_FEEDS[skill]) {
-    out[key] = skillRange;
+  out[SKILL_SUBSCORE[skill]] = skillRange;
+  return out;
+}
+
+/** Per-skill ranges → the four subscores. A skill with no evidence stays null. */
+export function combineSubscores(bySkill: Partial<Record<DetSkill, Range>>): SubscoreEstimate {
+  const out = emptyEstimate();
+  for (const skill of Object.keys(bySkill) as DetSkill[]) {
+    const r = bySkill[skill];
+    if (r) out[SKILL_SUBSCORE[skill]] = r;
   }
   return out;
 }
 
+/** The subscores that have evidence. */
+export function practicedSubscores(estimate: SubscoreEstimate): SubscoreKey[] {
+  return SUBSCORE_KEYS.filter((k) => estimate[k] !== null);
+}
+
 /**
- * Combine many skills' estimates into the four subscores. When both of a
- * subscore's skills have a range we average them; when only one does we carry
- * it through (provisional); when neither, null. This is the cumulative-progress
- * path used once more than one skill has been practised.
+ * The overall practice RANGE, by the official rule applied to each end of the
+ * four ranges. null unless all four subscores have evidence.
  */
-export function combineSubscores(
-  bySkill: Partial<Record<DetSkill, Range>>,
-): SubscoreEstimate {
-  const out = emptyEstimate();
-  for (const key of SUBSCORE_KEYS) {
-    const [sa, sb] = SUBSCORE_SKILLS[key];
-    const ra = bySkill[sa];
-    const rb = bySkill[sb];
-    if (ra && rb) out[key] = averageRanges(ra, rb);
-    else if (ra) out[key] = ra;
-    else if (rb) out[key] = rb;
-    else out[key] = null;
-  }
-  return out;
-}
-
-/** Which subscores have only one of their two skills so far (UI flags these). */
-export function provisionalSubscores(
-  bySkill: Partial<Record<DetSkill, Range>>,
-): Set<SubscoreKey> {
-  const provisional = new Set<SubscoreKey>();
-  for (const key of SUBSCORE_KEYS) {
-    const [sa, sb] = SUBSCORE_SKILLS[key];
-    const has = (bySkill[sa] ? 1 : 0) + (bySkill[sb] ? 1 : 0);
-    if (has === 1) provisional.add(key);
-  }
-  return provisional;
+export function overallRange(estimate: SubscoreEstimate): Range | null {
+  const rs = SUBSCORE_KEYS.map((k) => estimate[k]);
+  if (rs.some((r) => r === null)) return null;
+  const four = rs as Range[];
+  return [overallFromSubscores(four.map((r) => r[0])), overallFromSubscores(four.map((r) => r[1]))] as const;
 }
 
 /**
- * Overall READINESS BAND (a label, never a number) from the available subscore
- * estimates. Uses the mean of present subscore midpoints — null subscores are
- * ignored, and if nothing is present we return null.
+ * READINESS BAND (a label, never a number) from the subscores that have
+ * evidence. null if nothing has been practiced.
  */
 export function overallReadiness(estimate: SubscoreEstimate): ReadinessBand | null {
-  const mids: number[] = [];
-  for (const key of SUBSCORE_KEYS) {
-    const r = estimate[key];
-    if (r) mids.push(rangeMidpoint(r));
-  }
+  const mids = practicedSubscores(estimate).map((k) => rangeMidpoint(estimate[k]!));
   if (mids.length === 0) return null;
-  const mean = mids.reduce((s, n) => s + n, 0) / mids.length;
-  return readinessBand(mean);
+  return readinessBand(mids.reduce((s, n) => s + n, 0) / mids.length);
 }

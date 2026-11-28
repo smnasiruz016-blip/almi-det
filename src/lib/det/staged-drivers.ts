@@ -26,8 +26,14 @@ import {
   type ISStep,
 } from "@/lib/det/tasks/interactive-speaking";
 import { SPEAKING_TRANSCRIPT_NOTE } from "@/lib/det/tasks/speaking-rater";
+import { RAS_STAGE_DRIVER } from "@/lib/det/tasks/read-and-select-run";
+import { IR_STAGE_DRIVER } from "@/lib/det/tasks/interactive-reading-v2";
 
 export const STAGE_DRIVERS: Partial<Record<DetTaskType, StageDriver>> = {
+  // RR-419: one word at a time on the server's clock, drawn from the shared pool (DET-02).
+  READ_AND_SELECT: RAS_STAGE_DRIVER,
+  // RR-419: the six questions one at a time, in the official order (DET-09). Legacy sets are not staged (see the driver).
+  INTERACTIVE_READING: IR_STAGE_DRIVER,
   INTERACTIVE_LISTENING: IL_STAGE_DRIVER,
   INTERACTIVE_WRITING: IW_STAGE_DRIVER,
   // Staged AND spoken. Its step carries the TRANSCRIPT the server produced for

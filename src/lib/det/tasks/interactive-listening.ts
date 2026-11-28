@@ -11,12 +11,7 @@
 // All conversations are original to AlmiDET — never copied from Duolingo.
 
 import { z } from "zod";
-import type {
-  ILCompleteChunk,
-  ILTurn,
-  InteractiveListeningPayload,
-  InteractiveListeningResponse,
-} from "@/lib/det/types";
+import type { ILCompleteChunk } from "@/lib/det/types";
 
 // ---------------------------------------------------------------- schema ----
 
@@ -27,6 +22,30 @@ const completeChunkSchema = z.union([
     alsoAccept: z.array(z.string().min(1)).optional(),
   }),
 ]);
+
+/** The pre-RR-419 Listen and Complete: a transcript of the clip with whole words blanked (dictation). Kept so old items and old attempts
+ *  still parse; no active item uses it after the owner's RR-419 write. */
+const completeLegacySchema = z.object({
+  seg: z.string().min(1),
+  text: z.array(completeChunkSchema).min(1),
+  audioScript: z.string().min(1).optional(),
+});
+
+/**
+ * RR-419 (DET-06) · the official 2026 Listen and Complete. The taker hears a short scenario (replayable at any time) and completes
+ * 3-4 SENTENCES ABOUT IT, each with one missing part. The IDEA is scored, not the spelling: `accept` lists the answers that carry the
+ * right idea, and matchIdea() compares leniently, with no paid call of any kind.
+ *   script     what the scenario clip says (SERVER-ONLY: printing it would remove the listening)
+ *   sentences  before + [missing part] + after; `accept` is SERVER-ONLY
+ */
+const completeV2Schema = z.object({
+  seg: z.string().min(1),
+  script: z.string().min(1),
+  sentences: z
+    .array(z.object({ before: z.string(), after: z.string(), accept: z.array(z.string().min(1)).min(1) }))
+    .min(3)
+    .max(4),
+});
 
 const turnSchema = z.object({
   seg: z.string().min(1).nullable(),
@@ -43,18 +62,23 @@ export const interactiveListeningPayloadSchema = z.object({
     speakerName: z.string().min(1),
     youAre: z.string().min(1),
   }),
-  complete: z.object({
-    seg: z.string().min(1),
-    text: z.array(completeChunkSchema).min(1),
-    audioScript: z.string().min(1).optional(),
-  }),
+  complete: z.union([completeV2Schema, completeLegacySchema]),
   turns: z.array(turnSchema).min(2),
   summarize: z.object({
     prompt: z.string().min(1),
     reference: z.string().min(1),
     keyPoints: z.array(z.string().min(1)).min(1),
   }),
+  /** RR-419: "student-student" | "student-professor" (the guide: every test has one of each), or absent on older items. */
+  kind: z.string().min(1).optional(),
 });
+
+export type InteractiveListeningPayload = z.infer<typeof interactiveListeningPayloadSchema>;
+export type ILTurn = z.infer<typeof turnSchema>;
+export type ILCompleteV2 = z.infer<typeof completeV2Schema>;
+export type InteractiveListeningResponse = z.infer<typeof interactiveListeningResponseSchema>;
+
+export const isCompleteV2 = (c: InteractiveListeningPayload["complete"]): c is ILCompleteV2 => "sentences" in c;
 
 /**
  * Where the taker has got to. Stored ON THE RESPONSE, because the response is
@@ -107,13 +131,24 @@ export function segLabelToNumber(label: string): number {
   const m = /^turn-(\d+)$/.exec(label);
   if (m) {
     const n = Number.parseInt(m[1], 10);
-    if (Number.isFinite(n) && n >= 1) return n;
+    if (Number.isFinite(n) && n >= 1 && n < REPLY_SEG_BASE) return n;
+  }
+  // RR-419 (DET-11): "reply-N" is the TAKER'S side of turn N (the right reply, spoken in a second voice), played only AFTER turn N is
+  // answered. 100 + N, so it can never collide with a turn clip (1..99).
+  const r = /^reply-(\d+)$/.exec(label);
+  if (r) {
+    const n = Number.parseInt(r[1], 10);
+    if (Number.isFinite(n) && n >= 1 && n < REPLY_SEG_BASE) return REPLY_SEG_BASE + n;
   }
   throw new Error(
     `Unknown Interactive Listening audio segment label "${label}". ` +
       `Expected "scenario" or "turn-N" with N >= 1.`,
   );
 }
+
+export const REPLY_SEG_BASE = 100;
+/** The reply clip label for turn index i (0-based). */
+export const replySegLabel = (turnIndex: number) => `reply-${turnIndex + 1}`;
 
 /** True when the label is one segLabelToNumber() accepts — for gates, which
  *  want to REPORT a bad label rather than die on the first one. */
@@ -155,8 +190,64 @@ export function assembleTranscript(chunks: ILCompleteChunk[]): string {
 
 /** What the voice actually says for the scenario clip. */
 export function spokenScenario(payload: InteractiveListeningPayload): string {
-  return (payload.complete.audioScript ?? assembleTranscript(payload.complete.text)).trim();
+  const c = payload.complete;
+  if (isCompleteV2(c)) return c.script.trim();
+  return (c.audioScript ?? assembleTranscript(c.text)).trim();
 }
+
+// ------------------------------------------- RR-419 Listen and Complete ------
+
+/** Lenient normalization for an IDEA answer: case, punctuation, hyphens, apostrophes and extra spaces do not count, and a leading
+ *  article is dropped ("the cake" = "a cake" = "cake" when the author accepts any of them). */
+export function normalizeIdea(s: string): string[] {
+  const toks = s
+    .toLowerCase()
+    .replace(/[‘’']/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  while (toks.length > 1 && ["a", "an", "the"].includes(toks[0])) toks.shift();
+  return toks;
+}
+
+function lev(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, (_, i) => [i, ...new Array<number>(n).fill(0)]);
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[m][n];
+}
+
+/** "Spelling is not important": a word matches when it is the same word misspelled a little (1 edit from 4 letters, 2 from 8). */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const len = Math.min(a.length, b.length);
+  return len >= 8 ? lev(a, b) <= 2 : len >= 4 ? lev(a, b) <= 1 : false;
+}
+
+/** The most extra words an answer may carry around an accepted idea ("Do not write too much or too little"). */
+export const IDEA_EXTRA_WORDS = 2;
+
+/**
+ * Does the typed answer give one of the accepted ideas? Every word of an accepted answer must appear, in order (each allowed a small
+ * misspelling), and the answer may add at most IDEA_EXTRA_WORDS other words. Pure; no AI and no network: the same input always gets the
+ * same mark.
+ */
+export function matchIdea(typed: string, accept: string[]): boolean {
+  const t = normalizeIdea(typed);
+  if (!t.length) return false;
+  return accept.some((a) => {
+    const want = normalizeIdea(a);
+    if (!want.length || t.length - want.length > IDEA_EXTRA_WORDS || t.length < want.length) return false;
+    let j = 0;
+    for (const tok of t) if (j < want.length && sameWord(tok, want[j])) j++;
+    return j === want.length;
+  });
+}
+
+/** Sentence ids, from position (s1, s2, ...), so the author never writes one. */
+export const sentenceId = (i: number) => `s${i + 1}`;
 
 // ------------------------------------------------- option permutation ------
 //
@@ -250,7 +341,8 @@ function normalizeWord(s: string): string {
 }
 
 export type InteractiveListeningDeterministicDetail = {
-  blanks: { id: string; missing: string; typed: string; correct: boolean }[];
+  /** RR-419: `sentence` is the Listen and Complete sentence with its gap marked (null for a legacy dictation blank). */
+  blanks: { id: string; missing: string; typed: string; correct: boolean; sentence: string | null }[];
   turns: {
     index: number;
     opener: boolean;
@@ -274,17 +366,25 @@ export function scoreInteractiveListeningObjective(
   pointsMax: number;
   detail: InteractiveListeningDeterministicDetail;
 } {
-  // ---- A: typed vs the blanked word (+ alsoAccept) ----
-  const blanks = completeBlanks(payload.complete.text).map((b) => {
-    const typed = response.filled[b.id] ?? "";
-    const accepted = new Set([b.missing, ...b.alsoAccept].map(normalizeWord));
-    return {
-      id: b.id,
-      missing: b.missing,
-      typed,
-      correct: accepted.has(normalizeWord(typed)),
-    };
-  });
+  // ---- A: RR-419 sentences (the idea, leniently) or the legacy dictation blanks (the word, exactly) ----
+  const c = payload.complete;
+  const blanks = isCompleteV2(c)
+    ? c.sentences.map((s, i) => {
+        const id = sentenceId(i);
+        const typed = response.filled[id] ?? "";
+        return { id, missing: s.accept[0], typed, correct: matchIdea(typed, s.accept), sentence: `${s.before}[…]${s.after}` };
+      })
+    : completeBlanks(c.text).map((b) => {
+        const typed = response.filled[b.id] ?? "";
+        const accepted = new Set([b.missing, ...b.alsoAccept].map(normalizeWord));
+        return {
+          id: b.id,
+          missing: b.missing,
+          typed,
+          correct: accepted.has(normalizeWord(typed)),
+          sentence: null as string | null,
+        };
+      });
 
   // ---- B: displayed position -> authored index -> key ----
   const turns = payload.turns.map((t: ILTurn, i) => {

@@ -22,6 +22,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { stageDriverFor } from "@/lib/det/staged-drivers";
 import { mergeStoredAnswers } from "@/lib/det/staged";
+import { loadAudio, loadPool } from "@/lib/det/projection-context";
 
 export const runtime = "nodejs";
 
@@ -75,24 +76,20 @@ export async function POST(req: Request): Promise<NextResponse> {
   // Pre-rendered clips, for the staged types that project audio. An item with
   // none projects audioUrl: null throughout, which the composer surfaces
   // honestly rather than dead-ending on.
-  const audio: Record<number, string> = {};
-  if (driver.needsAudio) {
-    const rows = await prisma.detItemAudio.findMany({
-      where: { itemId: attempt.itemId },
-      select: { seg: true, audioUrl: true },
-    });
-    for (const r of rows) if (r.audioUrl) audio[r.seg] = r.audioUrl;
-  }
+  // The item's clips and (Read and Select) the server-only word pool: the same loader the session page uses.
+  const audio = await loadAudio(attempt.taskType, attempt.itemId);
+  const pool = await loadPool(attempt.taskType);
+  const now = Date.now();
 
   let result;
   try {
-    result = driver.advance(attempt.item.payload, attempt.response, parsedStep.data);
+    result = driver.advance(attempt.item.payload, attempt.response, parsedStep.data, { now, pool, seed: attempt.id });
   } catch (err) {
     console.error("[det.staged.advance] driver threw:", err);
     return NextResponse.json({ ok: false, error: "Bad item" }, { status: 500 });
   }
 
-  const view = (stored: unknown) => driver.project(attempt.item.payload, { audio, stored });
+  const view = (stored: unknown) => driver.project(attempt.item.payload, { audio, stored, now });
 
   if (!result.ok) {
     // A rejection is not an error page — the client may simply be out of step
@@ -107,10 +104,15 @@ export async function POST(req: Request): Promise<NextResponse> {
   // allowed, so there is no path here that revises an earlier answer.
   const stored = mergeStoredAnswers(attempt.response, result.patch, result.progress);
 
-  await prisma.detAttempt.update({
-    where: { id: attempt.id },
+  // RR-419: only if nobody else wrote this attempt since it was read (two quick taps on a timed word must not both count).
+  const written = await prisma.detAttempt.updateMany({
+    where: { id: attempt.id, updatedAt: attempt.updatedAt, status: { not: "SCORED" } },
     data: { response: stored as unknown as Prisma.InputJsonValue },
   });
+  if (written.count === 0) {
+    const fresh = await prisma.detAttempt.findFirst({ where: { id: attempt.id }, select: { response: true } });
+    return NextResponse.json({ ok: false, error: "This step was already recorded.", view: view(fresh?.response) }, { status: 409 });
+  }
 
   return NextResponse.json({ ok: true, view: view(stored) });
 }

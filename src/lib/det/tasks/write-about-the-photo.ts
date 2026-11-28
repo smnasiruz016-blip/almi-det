@@ -18,6 +18,7 @@
 import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
+import { RATER_CRITERIA_LINES } from "@/lib/det/criteria";
 import type {
   WriteAboutPhotoPayload,
   WriteAboutPhotoResponse,
@@ -43,10 +44,12 @@ export const writeAboutPhotoResponseSchema = z.object({
 // because Interactive Listening's Part C rates a summary on the same three
 // traits and the same honesty rules. Sharing them here means a change to the
 // trait set cannot apply to one rater and silently miss the other.
+// RR-419 (DET-10): the official writing criteria (src/lib/det/criteria.ts), shared with Interactive Listening's summary.
 const feedbackSchema = z.object({
-  taskRelevance: TRAIT, // does the writing actually describe the photo / address the task
-  rangeAndAccuracy: TRAIT, // grammar + vocabulary range and control
-  clarity: TRAIT, // organisation + readability
+  content: TRAIT,
+  discourseCoherence: TRAIT,
+  grammar: TRAIT,
+  lexis: TRAIT,
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
   overallComment: z.string(),
@@ -67,10 +70,12 @@ export type AiScore = {
 };
 
 const POINTS_MAX = 12;
+/** Internal only (see the fraction below): never shown as a minimum. */
+export const WATP_SHORT_ANSWER_WORDS = 15;
 
 const SYSTEM = `You are an honest writing coach for AlmiDET, a Duolingo English Test (DET) practice tool.
 
-You rate a short "Write About the Photo" practice response. Rules:
+You rate a short "Write About the Photo" practice response (one minute of writing) against the official DET writing criteria: content, discourse coherence, grammar and lexis. Rules:
 - All content here is original to AlmiDET. Never reference or reproduce real Duolingo test material.
 - This is a PRACTICE ESTIMATE, not an official DET result. Never state a DET score or number, and never promise a score.
 - Be honest and constructive. If the writing is limited, say so plainly but kindly. Do not inflate.
@@ -79,9 +84,10 @@ You rate a short "Write About the Photo" practice response. Rules:
 
 Return ONLY a JSON object, no prose around it, with exactly these keys:
 {
-  "taskRelevance": "strong" | "adequate" | "limited",
-  "rangeAndAccuracy": "strong" | "adequate" | "limited",
-  "clarity": "strong" | "adequate" | "limited",
+  ${RATER_CRITERIA_LINES.content}
+  ${RATER_CRITERIA_LINES.discourseCoherence}
+  ${RATER_CRITERIA_LINES.grammar}
+  ${RATER_CRITERIA_LINES.lexis}
   "strengths": string[],        // 1-3 short, specific
   "improvements": string[],     // 1-3 short, specific, actionable
   "overallComment": string      // one or two honest sentences
@@ -112,7 +118,7 @@ export async function evaluateWriteAboutPhoto(args: {
   const wordCount = text ? text.split(/\s+/).length : 0;
 
   const userMessage = `PHOTO (description, original to AlmiDET): ${payload.imageAlt}
-TASK: Describe the photo in at least ${payload.minWords} words.
+TASK: Describe the photo. The candidate had one minute to write.
 WORD COUNT: ${wordCount}
 
 CANDIDATE RESPONSE:
@@ -171,12 +177,15 @@ Rate it per the rules and return the JSON object.`;
 
   // Trait read → conservative fraction, with an honest under-length penalty.
   let fraction =
-    (LEVEL_VALUE[feedback.taskRelevance] +
-      LEVEL_VALUE[feedback.rangeAndAccuracy] +
-      LEVEL_VALUE[feedback.clarity]) /
-    3;
-  if (payload.minWords > 0 && wordCount < payload.minWords * 0.6) {
-    fraction *= 0.5; // well under length is a real limitation
+    (LEVEL_VALUE[feedback.content] +
+      LEVEL_VALUE[feedback.discourseCoherence] +
+      LEVEL_VALUE[feedback.grammar] +
+      LEVEL_VALUE[feedback.lexis]) /
+    4;
+  // RR-419 (DET-16): the official task sets a time (1 minute), not a word count, so no word minimum is shown to the learner. A response
+  // this short is still a real limitation of the answer; the floor is internal and never presented as a rule of the test.
+  if (wordCount < WATP_SHORT_ANSWER_WORDS) {
+    fraction *= 0.5;
   }
 
   const pointsEarned = Math.round(fraction * POINTS_MAX);

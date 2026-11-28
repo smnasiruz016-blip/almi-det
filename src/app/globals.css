@@ -23,6 +23,22 @@
   --color-almi-paper: #FFFFFF;
   --color-almi-on-dark: #f8fafc;
 
+  /* RR-419 (DET-18, design addendum): one soft tint per DET skill, used the same way on the home page, the dashboard and
+   * the results. Each tint is a fill; its -ink shade is the text colour on that fill (at least 4.5:1, checked by
+   * scripts/gates/public-honesty.mjs). Original to AlmiDET. */
+  --color-skill-listening: #dcecfb;
+  --color-skill-listening-ink: #1b4b80;
+  --color-skill-listening-mark: #3b82c4;
+  --color-skill-speaking: #fde3ea;
+  --color-skill-speaking-ink: #8a1f45;
+  --color-skill-speaking-mark: #d9467a;
+  --color-skill-reading: #dcf4e7;
+  --color-skill-reading-ink: #1b6243;
+  --color-skill-reading-mark: #2f9e6a;
+  --color-skill-writing: #ebe5fb;
+  --color-skill-writing-ink: #4a2d8f;
+  --color-skill-writing-mark: #7c5cd6;
+
   --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-script: var(--font-allura), "Allura", "Dancing Script", cursive;
 }

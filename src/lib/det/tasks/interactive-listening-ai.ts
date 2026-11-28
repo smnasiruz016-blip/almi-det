@@ -23,7 +23,8 @@ import {
   extractJson,
   type TraitFeedback,
 } from "@/lib/det/tasks/write-about-the-photo";
-import type { InteractiveListeningPayload } from "@/lib/det/types";
+import type { InteractiveListeningPayload } from "@/lib/det/tasks/interactive-listening";
+import { RATER_CRITERIA_LINES } from "@/lib/det/criteria";
 
 export const SUMMARY_POINTS_MAX = 6;
 export const SUMMARY_FEATURE = "interactive-listening.summarize";
@@ -33,19 +34,20 @@ const MIN_SUMMARY_WORDS = 25;
 
 const SYSTEM = `You are an honest listening coach for AlmiDET, a Duolingo English Test (DET) practice tool.
 
-You rate a short "Summarize the Conversation" practice response. Rules:
+You rate a short "Summarize the Conversation" practice response (75 seconds of writing) against the official DET writing criteria: content, discourse coherence, grammar and lexis. US or UK spelling are both fine, and using words from the conversation is allowed. Rules:
 - All content here is original to AlmiDET. Never reference or reproduce real Duolingo test material.
 - This is a PRACTICE ESTIMATE, not an official DET result. Never state a DET score or number, and never promise a score.
-- Judge whether the summary captures what actually happened in the conversation, in the candidate's OWN words. Copying the reference wording is not a strength.
+- Judge whether the summary captures what actually happened in the conversation. The candidate never saw the reference, so it cannot have been copied; words heard in the conversation are fine.
 - Be honest and constructive. If the summary is limited, say so plainly but kindly. Do not inflate.
 - Banned words: "weak", "poor", "wrong", "failed". Prefer "improvement opportunity".
 - Do not invent conversation details beyond the reference and key points provided.
 
 Return ONLY a JSON object, no prose around it, with exactly these keys:
 {
-  "taskRelevance": "strong" | "adequate" | "limited",   // does it cover the key points of THIS conversation
-  "rangeAndAccuracy": "strong" | "adequate" | "limited", // grammar + vocabulary range and control
-  "clarity": "strong" | "adequate" | "limited",          // organisation + readability
+  ${RATER_CRITERIA_LINES.content}   (for a summary: does it cover the situation, the main ideas and how THIS conversation ended)
+  ${RATER_CRITERIA_LINES.discourseCoherence}
+  ${RATER_CRITERIA_LINES.grammar}
+  ${RATER_CRITERIA_LINES.lexis}
   "strengths": string[],        // 1-3 short, specific
   "improvements": string[],     // 1-3 short, specific, actionable
   "overallComment": string      // one or two honest sentences
@@ -131,10 +133,11 @@ Rate it per the rules and return the JSON object.`;
   });
 
   let fraction =
-    (LEVEL_VALUE[feedback.taskRelevance] +
-      LEVEL_VALUE[feedback.rangeAndAccuracy] +
-      LEVEL_VALUE[feedback.clarity]) /
-    3;
+    (LEVEL_VALUE[feedback.content] +
+      LEVEL_VALUE[feedback.discourseCoherence] +
+      LEVEL_VALUE[feedback.grammar] +
+      LEVEL_VALUE[feedback.lexis]) /
+    4;
   if (wordCount < MIN_SUMMARY_WORDS) fraction *= 0.5;
 
   return {

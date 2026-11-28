@@ -19,6 +19,7 @@ function mayStart(def: { scoringMode: string; skill: DetSkill }, user: Parameter
 import { startSession } from "@/lib/det/session";
 import { taskBySlug } from "@/lib/det/registry";
 import { SUBSCORE_LABEL } from "@/lib/det/types";
+import { OFFICIAL_FACTS } from "@/lib/det/official-facts";
 
 async function beginAction(formData: FormData) {
   "use server";
@@ -46,6 +47,7 @@ export default async function TaskStartPage({
   if (!def || !def.live) notFound();
 
   const subs = def.feedsSubscores.map((s) => SUBSCORE_LABEL[s]).join(" + ");
+  const facts = OFFICIAL_FACTS[def.taskType];
   const isObjective = def.scoringMode === "DETERMINISTIC";
   const needsPaid = !mayStart(def, user);
   const aiKind = def.skill === "WRITING" ? "WRITING" : def.skill === "SPEAKING" ? "SPEAKING" : undefined;
@@ -56,20 +58,33 @@ export default async function TaskStartPage({
         AlmiDET practice
       </p>
       <h1 className="text-3xl font-semibold text-almi-ink">{def.label}</h1>
+      {def.extraPractice && (
+        <p className="inline-block rounded-full bg-almi-bg-peach px-3 py-1 text-xs font-semibold text-almi-ink">
+          Extra practice · not part of the 2026 test
+        </p>
+      )}
       <p className="text-base text-almi-text">{def.blurb}</p>
 
       <div className="rounded-2xl border border-almi-bg-peach bg-almi-paper p-5 text-sm text-almi-text">
         <p>
           <span className="font-semibold text-almi-ink">Format:</span>{" "}
           {isObjective
-            ? "a 5-question adaptive set — questions adjust to your level as you go."
+            ? def.taskType === "READ_AND_SELECT"
+              ? "one run of 15–18 words, one at a time — the words get harder or easier as you answer."
+              : "a 5-question adaptive set — questions adjust to your level as you go."
             : "one task, scored with honest AI feedback at a level matched to your history."}
         </p>
         <p className="mt-2">
           <span className="font-semibold text-almi-ink">Scoring:</span>{" "}
           {isObjective ? "auto-marked instantly" : "honest AI trait feedback"}, turned into a practice
-          range. Informs {subs} on the 10–160 scale.
+          range. Informs your {subs} subscore on the 10–160 scale.
         </p>
+        {facts && (
+          <p className="mt-2">
+            <span className="font-semibold text-almi-ink">In the real test:</span> {facts.time}; preparation {facts.prep.toLowerCase()};{" "}
+            {facts.perTest} per test; counts toward {facts.subscore}. <span className="text-almi-text-muted">(DET Question Guide 2026)</span>
+          </p>
+        )}
       </div>
 
       {empty && (

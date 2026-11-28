@@ -22,12 +22,11 @@
 //                       it is the same kind of promise: what the taker is told
 //                       about what they are doing.
 //
-// WL5 EXISTS BECAUSE THE OMISSION IS SILENT. In the official DET the Writing
-// Sample is sent to institutions UNSCORED. We rate it, which is right for a
-// practice tool — but if the sentence saying so is dropped in a redesign,
-// nothing breaks, no test fails, and the product quietly implies the real exam
-// scores this. So the sentence lives in the projected payload and is checked
-// here.
+// WL5 EXISTS BECAUSE THE OMISSION IS SILENT. RR-419 (DET-15): in the 2026 DET
+// the Writing Sample is scored with the writing criteria and also shared with
+// schools. If the sentence saying so is dropped in a redesign, nothing breaks
+// and no test fails. So the sentence lives in the projected payload and is
+// checked here.
 
 import { defineGate, type Bank, type Finding } from "./_bank.mjs";
 
@@ -278,8 +277,8 @@ export default defineGate("gate:writing-leak", async (bank: Bank) => {
       severity: "FAIL",
       code: "WRITING-SAMPLE-NOTE-MISSING",
       message:
-        `The Writing Sample practice note is not in the projected payload. In the official DET this ` +
-        `sample is sent to institutions UNSCORED; we grade it for practice, and the taker has to be ` +
+        `The Writing Sample practice note is not in the projected payload. In the 2026 DET this ` +
+        `sample is scored for Writing and shared with schools; the taker has to be ` +
         `told that. Dropping the sentence breaks nothing visibly — which is exactly why it is checked.`,
       items: missingNote,
     });

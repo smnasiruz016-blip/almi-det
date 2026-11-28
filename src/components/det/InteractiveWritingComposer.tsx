@@ -179,7 +179,7 @@ function PartPanel({
 
       <div className="mt-4 flex items-center justify-between gap-4">
         <p className="text-xs text-almi-text-muted">
-          {words} word{words === 1 ? "" : "s"} · at least {part.minWords} · submits automatically
+          {words} word{words === 1 ? "" : "s"} · submits automatically
           when the time runs out
         </p>
         <button

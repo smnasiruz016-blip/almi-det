@@ -32,14 +32,17 @@ import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
 import { LEVEL_VALUE, extractJson } from "@/lib/det/tasks/write-about-the-photo";
+import { RATER_CRITERIA_LINES, SPEAKING_CRITERIA, SPEAKING_RATED_KEYS } from "@/lib/det/criteria";
 
 const TRAIT = z.enum(["strong", "adequate", "limited"]);
 
+// RR-419 (DET-10): the official speaking criteria. Pronunciation is never asked for (src/lib/det/criteria.ts says why).
 export const speakingFeedbackSchema = z.object({
-  taskResponse: TRAIT,
-  fluencyOnTopic: TRAIT,
-  vocabulary: TRAIT,
+  content: TRAIT,
+  discourseCoherence: TRAIT,
+  fluency: TRAIT,
   grammar: TRAIT,
+  lexis: TRAIT,
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
   overallComment: z.string(),
@@ -47,36 +50,26 @@ export const speakingFeedbackSchema = z.object({
 
 export type SpeakingFeedback = z.infer<typeof speakingFeedbackSchema>;
 
-export const SPEAKING_TRAIT_KEYS = [
-  "taskResponse",
-  "fluencyOnTopic",
-  "vocabulary",
-  "grammar",
-] as const;
+export const SPEAKING_TRAIT_KEYS = SPEAKING_RATED_KEYS;
 
-export const SPEAKING_TRAIT_LABEL: Record<string, string> = {
-  taskResponse: "Task response",
-  fluencyOnTopic: "Flow (from transcript)",
-  vocabulary: "Vocabulary range",
-  grammar: "Grammatical accuracy",
-};
+export const SPEAKING_TRAIT_LABEL: Record<string, string> = Object.fromEntries(SPEAKING_CRITERIA.map((c) => [c.key, c.label]));
 
 /** Shown to the taker wherever a spoken answer is rated. It is not a disclaimer
  *  in the legal sense — it is the accurate description of what was measured. */
 export const SPEAKING_TRANSCRIPT_NOTE =
-  "We rate what you said from a transcript of your recording — the ideas, the flow, the words and the grammar. We do not score your accent or pronunciation.";
+  "We rate what you said from a transcript of your recording, using the speaking criteria: content, discourse coherence, fluency (as far as a transcript shows it), grammar and lexis. Pronunciation is not rated: we do not hear your voice or your accent.";
 
 const SYSTEM = `You are an honest speaking coach for AlmiDET, a Duolingo English Test (DET) practice tool.
 
-You rate a spoken practice answer. You are given a TRANSCRIPT of the recording, never the audio.
+You rate a spoken practice answer against the official DET speaking criteria: content, discourse coherence, fluency, grammar and lexis (pronunciation is NOT rated here). You are given a TRANSCRIPT of the recording, never the audio.
 
 Rules:
 - All content here is original to AlmiDET. Never reference or reproduce real Duolingo test material.
 - This is a PRACTICE ESTIMATE, not an official DET result. Never state a DET score or number.
 - YOU CANNOT HEAR THE RECORDING. Never comment on pronunciation, accent, intonation, stress or
   audio quality, and never imply you assessed them. You have a transcript; the sound is gone.
-- Rate "fluencyOnTopic" from what the TEXT shows — development, connectives, repetition, whether
-  the answer keeps going somewhere. Not from pace or hesitation, which a transcript does not carry.
+- Rate "fluency" from what the TEXT shows — false starts, repairs, run-ons, whether the answer keeps
+  going somewhere. Not from pace or hesitation, which a transcript does not carry.
 - Transcripts contain recognition errors. A single odd word is far more likely to be the
   transcriber than the speaker; do not build a judgement on one.
 - Be honest and constructive. If the answer is limited, say so kindly. Do not inflate.
@@ -84,10 +77,11 @@ Rules:
 
 Return ONLY a JSON object, no prose around it, with exactly these keys:
 {
-  "taskResponse": "strong" | "adequate" | "limited",
-  "fluencyOnTopic": "strong" | "adequate" | "limited",
-  "vocabulary": "strong" | "adequate" | "limited",
-  "grammar": "strong" | "adequate" | "limited",
+  ${RATER_CRITERIA_LINES.content}
+  ${RATER_CRITERIA_LINES.discourseCoherence}
+  ${RATER_CRITERIA_LINES.fluency}
+  ${RATER_CRITERIA_LINES.grammar}
+  ${RATER_CRITERIA_LINES.lexis}
   "strengths": string[],
   "improvements": string[],
   "overallComment": string
@@ -181,11 +175,12 @@ Rate it per the rules and return the JSON object. Remember: you have not heard t
   });
 
   let fraction =
-    (LEVEL_VALUE[feedback.taskResponse] +
-      LEVEL_VALUE[feedback.fluencyOnTopic] +
-      LEVEL_VALUE[feedback.vocabulary] +
-      LEVEL_VALUE[feedback.grammar]) /
-    4;
+    (LEVEL_VALUE[feedback.content] +
+      LEVEL_VALUE[feedback.discourseCoherence] +
+      LEVEL_VALUE[feedback.fluency] +
+      LEVEL_VALUE[feedback.grammar] +
+      LEVEL_VALUE[feedback.lexis]) /
+    5;
   if (wordCount < MIN_WORDS) fraction *= 0.5;
 
   return {

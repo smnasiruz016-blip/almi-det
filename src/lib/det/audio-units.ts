@@ -21,11 +21,14 @@ import {
   isValidSegLabel,
   spokenScenario,
   interactiveListeningPayloadSchema,
+  replySegLabel,
 } from "@/lib/det/tasks/interactive-listening";
 import { LTS_QUESTION_SEG, LTS_QUESTION_LABEL } from "@/lib/det/tasks/spoken-rubric";
 import {
   interactiveSpeakingPayloadSchema,
   isTurnSeg,
+  isV2,
+  isV2Clips,
 } from "@/lib/det/tasks/interactive-speaking";
 
 export type AudioUnit = {
@@ -35,6 +38,9 @@ export type AudioUnit = {
   label: string;
   /** What the voice speaks. */
   text: string;
+  /** RR-419: who speaks it. "other" is the speaker the taker listens to; "taker" is the taker's side (Interactive Listening's
+   *  reply clips), always in a DIFFERENT voice, so every conversation has two voices. */
+  role?: "other" | "taker";
 };
 
 /**
@@ -62,9 +68,9 @@ export function audioUnitsForItem(taskType: string, payload: unknown): AudioUnit
     // reports it as a finding and blocks the build; throwing here would take out
     // the gate that was about to name the problem, and would abort a whole audio
     // run over one bad item.
-    const push = (label: string, text: string): void => {
+    const push = (label: string, text: string, role: "other" | "taker" = "other"): void => {
       if (!text || !isValidSegLabel(label)) return;
-      units.push({ seg: segLabelToNumber(label), label, text });
+      units.push({ seg: segLabelToNumber(label), label, text, role });
     };
 
     // Part A — the scenario clip.
@@ -77,17 +83,22 @@ export function audioUnitsForItem(taskType: string, payload: unknown): AudioUnit
       push(t.seg, (t.line ?? "").trim());
     }
 
+    // RR-419: the taker's side of every turn (the right reply), heard only after that turn is answered, in the second voice.
+    p.turns.forEach((t, i) => push(replySegLabel(i), (t.options[t.correct] ?? "").trim(), "taker"));
+
     return units;
   }
 
   if (taskType === "INTERACTIVE_SPEAKING") {
-    // One clip per turn, seg = turn index. Same rule as Listen Then Speak: the
+    // One clip per question. Same rule as Listen Then Speak: the
     // question text is never projected, so a turn with no clip has no stimulus
     // at all rather than merely being quiet.
     const parsed = interactiveSpeakingPayloadSchema.safeParse(payload);
     if (!parsed.success) return [];
-    return parsed.data.turns
-      .map((t, i) => ({ seg: isTurnSeg(i), label: `turn-${i + 1}`, text: t.question.trim() }))
+    const p = parsed.data;
+    if (isV2(p)) return isV2Clips(p).map((c) => ({ ...c, text: c.text.trim(), role: "other" as const }));
+    return p.turns
+      .map((t, i) => ({ seg: isTurnSeg(i), label: `turn-${i + 1}`, text: t.question.trim(), role: "other" as const }))
       .filter((u) => u.text.length > 0);
   }
 

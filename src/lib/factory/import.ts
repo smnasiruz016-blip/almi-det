@@ -44,6 +44,8 @@ export type ModelItem = {
   taskType: string;
   title: string;
   titleFrom: "pack" | "cc";
+  /** RR-419 (DET-01): set when the item is already LIVE in AlmiDET; the answers belong to that DetItem id and no row is seeded. */
+  liveItemId?: string;
   status: Status;
   pendingReason: string | null;
   prompt: PackItem["prompt"];
@@ -58,8 +60,8 @@ export type ModelData = { schema: 1; label: string; trademark: string; items: Mo
 export type Blocked = { where: string; reasons: string[]; findings: GateFinding[] };
 export type ImportResult = { data: ModelData; blocked: Blocked[]; hints: number; checkedTexts: number; skippedDuplicates: string[] };
 
-/** an item already in the AlmiDET bank (from the seed sources) */
-export type Existing = { taskType: string; title: string; text: string };
+/** an item already in the AlmiDET bank (the production export carries its id; a seed-source row does not) */
+export type Existing = { id?: string; taskType: string; title: string; text: string };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -100,9 +102,12 @@ export function importPacks(packs: Pack[], lt: Lt, existing: Existing[] = []): I
       // a title already in the bank: the same task again is skipped; a different task under that title cannot be told apart
       const twin = existing.find((e) => e.taskType === taskType && e.title === title);
       const text = promptTextOf(it.prompt);
-      if (twin && norm(twin.text) === norm(text)) { skippedDuplicates.push(`${where}: the same item is already in AlmiDET as "${twin.title}"`); continue; }
-      if (twin) reasons.push(`title "${title}" is already used by a different ${taskType} item in AlmiDET (the seed and the bank key items by type + title), so this one cannot be added under it: beta-g to give it another title`);
-      const sameText = text && existing.find((e) => e.taskType === taskType && norm(e.text) === norm(text));
+      // RR-419 (DET-01): the same item is already LIVE. Its answers ATTACH to that live item (by its id) instead of being skipped and lost.
+      // Only an existing row that carries an id (the production bank) can be attached to; a bare seed-source twin is still skipped.
+      const liveTwin = twin && norm(twin.text) === norm(text) && twin.id ? twin : null;
+      if (twin && norm(twin.text) === norm(text) && !liveTwin) { skippedDuplicates.push(`${where}: the same item is already in AlmiDET as "${twin.title}"`); continue; }
+      if (twin && !liveTwin) reasons.push(`title "${title}" is already used by a different ${taskType} item in AlmiDET (the seed and the bank key items by type + title), so this one cannot be added under it: beta-g to give it another title`);
+      const sameText = !liveTwin && text && existing.find((e) => e.taskType === taskType && norm(e.text) === norm(text));
       if (sameText) { skippedDuplicates.push(`${where}: the same prompt is already in AlmiDET as "${sameText.title}"`); continue; }
 
       // the prompt the learner reads, and the script the learner hears
@@ -110,7 +115,9 @@ export function importPacks(packs: Pack[], lt: Lt, existing: Existing[] = []): I
       if (["WRITING_SAMPLE", "READ_THEN_SPEAK", "SPEAKING_SAMPLE"].includes(it.kind) && !it.prompt.text) reasons.push("prompt missing");
       if ((it.kind === "PHOTO") && !it.imageDescription) reasons.push("image description missing");
       if (it.kind === "CONVERSATION" && it.script.length < 2) reasons.push("script missing");
-      for (const [k, v] of Object.entries(it.prompt)) if (v) check(`prompt ${k}`, v);
+      // RR-419: a LIVE item's prompt is the bank's own text, copied into the pack unchanged (not authored by it, and not changed by the
+      // import), so it is not gated here; only what the pack adds (answers, notes) is.
+      if (!liveTwin) for (const [k, v] of Object.entries(it.prompt)) if (v) check(`prompt ${k}`, v);
       if (it.script.length) check("script", it.script.map((s) => s.line).join("\n"));
 
       const answers: ModelAnswer[] = [];
@@ -139,10 +146,12 @@ export function importPacks(packs: Pack[], lt: Lt, existing: Existing[] = []): I
       if (!it.answers.length && !reasons.length) reasons.push("no model answer");
 
       if (reasons.length) { blocked.push({ where, reasons, findings }); continue; }
-      const pend = PENDING_REASON[it.kind];
+      // a live item already has its image and audio: it is never pending
+      const pend = liveTwin ? undefined : PENDING_REASON[it.kind];
       answers.sort((x, y) => Number.parseInt(y.level) - Number.parseInt(x.level));
       out.push({
         id, packNo: pack.packNo, key: it.key, kind: it.kind, taskType, title, titleFrom: it.packTitle ? "pack" : "cc",
+        ...(liveTwin ? { liveItemId: liveTwin.id } : {}),
         status: pend?.status ?? "ready", pendingReason: pend?.reason ?? null,
         prompt: it.prompt, imageDescription: it.imageDescription, script: it.script, sharedNotes: it.sharedNotes,
         provenance: { author: pack.author, date: pack.date, file: pack.file }, answers,

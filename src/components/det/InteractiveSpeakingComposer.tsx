@@ -24,12 +24,16 @@ export type ISTurnView = {
   total: number;
   audioUrl: string | null;
   maxSeconds: number;
+  topicNumber?: number;
+  topicName?: string;
 };
 
 export type ISView = {
   stage: "turn" | "done";
   topic: string;
   register: string;
+  /** RR-419: the topic names in order (two in the 2026 shape). */
+  topics?: string[];
   answered: number;
   current: ISTurnView | null;
   transcriptNote: string;
@@ -56,14 +60,33 @@ export function InteractiveSpeakingComposer({
   return (
     <div className="space-y-6">
       <p className="text-sm text-almi-text">{prompt}</p>
-      <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">
-        {view.topic} · {view.register} register
-        {turn && (
-          <span className="ml-2 font-normal normal-case text-almi-text-muted">
-            Question {turn.index + 1} of {turn.total}
-          </span>
-        )}
-      </p>
+      {view.topics && view.topics.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Topics in this set">
+          {view.topics.map((t, i) => {
+            const on = turn ? turn.topicNumber === i + 1 : false;
+            const done = turn ? (turn.topicNumber ?? 1) > i + 1 : view.stage === "done";
+            return (
+              <span
+                key={t}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-almi-accent bg-almi-accent/15 text-almi-ink" : done ? "border-almi-teal/40 bg-almi-teal/10 text-almi-ink" : "border-almi-bg-peach bg-almi-paper text-almi-text-muted"}`}
+              >
+                Topic {i + 1} of {view.topics!.length}: {t}
+                {done ? " ✓" : ""}
+              </span>
+            );
+          })}
+          {turn && <span className="text-xs text-almi-text-muted">Question {turn.index + 1} of {turn.total} · {turn.maxSeconds} seconds to answer</span>}
+        </div>
+      ) : (
+        <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">
+          {view.topic} · {view.register} register
+          {turn && (
+            <span className="ml-2 font-normal normal-case text-almi-text-muted">
+              Question {turn.index + 1} of {turn.total}
+            </span>
+          )}
+        </p>
+      )}
 
       {turn ? (
         <TurnPanel

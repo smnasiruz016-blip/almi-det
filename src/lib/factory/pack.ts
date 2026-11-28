@@ -92,7 +92,9 @@ export function parsePack(md: string, file: string): Pack {
     const kind = kindOf(key);
     if (!kind) throw new Error(`${file}: unknown item heading "${head}"`);
     const rest = dash >= 0 ? head.slice(dash + 3).trim() : "";
-    const packTitle = kind === "SPEAK_ABOUT_THE_PHOTO" || !rest ? null : rest.replace(/\s*\(script for audio\)\s*$/, "").trim();
+    // Pack 1 names its Speak About the Photo by the photo it reuses ("Photo 3, the science lab"): that is a reference, not a title.
+    // RR-419: Pack 2 gives each one its live title ("Speak About the Photo 2 — The construction site"), which IS the title.
+    const packTitle = !rest || (kind === "SPEAK_ABOUT_THE_PHOTO" && /^Photo \d/.test(rest)) ? null : rest.replace(/\s*\(script for audio\)\s*$/, "").trim();
     items.push(parseItem(block.slice(block.indexOf("\n") + 1), key, kind, packTitle, file));
   }
   return { file, title, packNo, author, date, items, wordTable };

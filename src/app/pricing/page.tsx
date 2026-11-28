@@ -8,13 +8,13 @@ import { PricingCheckoutButton } from "./PricingCheckoutButton";
 export const metadata: Metadata = {
   title: "Pricing — try free for 48 hours, no card",
   description:
-    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Honest AI feedback on Write and Speak About the Photo, full-length practice, and subscore estimates on the 10–160 scale.",
+    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Honest AI feedback on writing and speaking, full-length practice, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
 };
 
 const FEATURES = [
-  "Honest AI feedback on Write About the Photo and Speak About the Photo",
-  "Full-length practice across all four skills",
-  "Subscore estimates on the 10–160 scale, shown as ranges (never a fabricated overall)",
+  "Honest AI feedback on every writing and speaking task, against the official criteria",
+  "Full-length practice with every task type of the 2026 test",
+  "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges (never one exact number)",
   "Adaptive practice that adjusts to your level",
   "Original material — never copied from Duolingo",
   "Cancel anytime from your account",

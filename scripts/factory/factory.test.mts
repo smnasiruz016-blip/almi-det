@@ -29,7 +29,7 @@ const flag = (word: string, category = "TYPOS", issueType = "misspelling"): Lt =
   const m: LtMatch = { offset: i, length: word.length, message: "Possible spelling mistake", replacements: [{ value: "x" }], rule: { id: "MORFOLOGIK_RULE_EN_US", issueType, category: { id: category } } };
   return [m];
 };
-const existing = await existingBank();
+const existing = await existingBank({ live: false }); // RR-419: Pack 1 as imported before it went live (RR-401)
 const COMMITTED: ModelData = JSON.parse(readFileSync(join(process.cwd(), "src", "content", "factory", "det-model-answers.json"), "utf8"));
 
 console.log("importer");
@@ -68,7 +68,9 @@ await t("title gate: a title already used by a different item in AlmiDET blocks 
   assert.equal(r.blocked.length, 1); assert.match(r.blocked[0].where, /Interactive Writing 2$/); assert.match(r.blocked[0].reasons[0], /already used/);
 });
 await t("the data in the repo IS this pack's import (nothing edited by hand)", () => {
-  assert.equal(JSON.stringify(mergeData(null, r1.data), null, 1), JSON.stringify(COMMITTED, null, 1));
+  // RR-419: the committed file now also holds Pack 2 (attached to live items); Pack 1's part must still be exactly its import
+  const pack1 = { ...COMMITTED, items: COMMITTED.items.filter((i) => i.packNo === 1) };
+  assert.equal(JSON.stringify(mergeData(null, r1.data), null, 1), JSON.stringify(pack1, null, 1));
 });
 await t("idempotent: importing again, and merging into itself, gives byte-identical data; ids are stable", () => {
   const r2 = importPacks([load()], clean, existing);

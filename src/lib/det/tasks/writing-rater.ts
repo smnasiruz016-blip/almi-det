@@ -22,14 +22,15 @@ import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
 import { LEVEL_VALUE, extractJson } from "@/lib/det/tasks/write-about-the-photo";
+import { RATER_CRITERIA_LINES, WRITING_CRITERIA, WRITING_RATED_KEYS } from "@/lib/det/criteria";
 
 const TRAIT = z.enum(["strong", "adequate", "limited"]);
 
 export const writingFeedbackSchema = z.object({
-  taskResponse: TRAIT,
-  coherence: TRAIT,
-  vocabulary: TRAIT,
+  content: TRAIT,
+  discourseCoherence: TRAIT,
   grammar: TRAIT,
+  lexis: TRAIT,
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
   overallComment: z.string(),
@@ -39,23 +40,13 @@ export type WritingFeedback = z.infer<typeof writingFeedbackSchema>;
 
 /** Rubric trait name -> the key the rater returns. Exported so the review screen
  *  labels a trait with the rubric's own words rather than a second vocabulary. */
-export const WRITING_TRAIT_KEYS = [
-  "taskResponse",
-  "coherence",
-  "vocabulary",
-  "grammar",
-] as const;
+export const WRITING_TRAIT_KEYS = WRITING_RATED_KEYS;
 
-export const WRITING_TRAIT_LABEL: Record<string, string> = {
-  taskResponse: "Task response",
-  coherence: "Coherence & organisation",
-  vocabulary: "Vocabulary range",
-  grammar: "Grammatical accuracy",
-};
+export const WRITING_TRAIT_LABEL: Record<string, string> = Object.fromEntries(WRITING_CRITERIA.map((c) => [c.key, c.label]));
 
 const SYSTEM = `You are an honest writing coach for AlmiDET, a Duolingo English Test (DET) practice tool.
 
-You rate a short written practice response against a rubric. Rules:
+You rate a short written practice response against the official DET writing criteria: content, discourse coherence, grammar and lexis. Rules:
 - All content here is original to AlmiDET. Never reference or reproduce real Duolingo test material.
 - This is a PRACTICE ESTIMATE, not an official DET result. Never state a DET score or number, and never promise a score.
 - Judge what was actually written against the task set. Reward specific, developed ideas over length.
@@ -65,10 +56,10 @@ You rate a short written practice response against a rubric. Rules:
 
 Return ONLY a JSON object, no prose around it, with exactly these keys:
 {
-  "taskResponse": "strong" | "adequate" | "limited",   // does it answer the task set, with developed ideas
-  "coherence": "strong" | "adequate" | "limited",      // organisation, connection between ideas
-  "vocabulary": "strong" | "adequate" | "limited",     // range and precision of word choice
-  "grammar": "strong" | "adequate" | "limited",        // accuracy and range of structures
+  ${RATER_CRITERIA_LINES.content}
+  ${RATER_CRITERIA_LINES.discourseCoherence}
+  ${RATER_CRITERIA_LINES.grammar}
+  ${RATER_CRITERIA_LINES.lexis}
   "strengths": string[],        // 1-3 short, specific
   "improvements": string[],     // 1-3 short, specific, actionable
   "overallComment": string      // one or two honest sentences
@@ -165,10 +156,10 @@ Rate the response as a whole per the rules and return the JSON object.`;
   });
 
   let fraction =
-    (LEVEL_VALUE[feedback.taskResponse] +
-      LEVEL_VALUE[feedback.coherence] +
-      LEVEL_VALUE[feedback.vocabulary] +
-      LEVEL_VALUE[feedback.grammar]) /
+    (LEVEL_VALUE[feedback.content] +
+      LEVEL_VALUE[feedback.discourseCoherence] +
+      LEVEL_VALUE[feedback.grammar] +
+      LEVEL_VALUE[feedback.lexis]) /
     4;
   // Well under length is a real limitation, and the same 0.6 threshold the photo
   // rater uses — one rule for under-length across the product.

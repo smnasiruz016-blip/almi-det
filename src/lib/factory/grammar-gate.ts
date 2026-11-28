@@ -21,7 +21,25 @@ const BLOCKING_ISSUES = new Set(["misspelling", "grammar"]);
 /** our own names and the exam's; nothing else */
 export const ALLOWLIST = new Set(["AlmiDET", "AlmiWorld", "DET", "Duolingo", "beta-g"].map((w) => w.toLowerCase()));
 
-export const isBlockingKind = (m: LtMatch) => BLOCKING_CATEGORIES.has(m.rule.category.id) || BLOCKING_ISSUES.has(m.rule.issueType ?? "");
+/**
+ * RR-419 · LanguageTool matches CC reviewed and found to be correct English (Pack 2, 28 Nov 2026). Each is pinned to its rule AND the
+ * exact phrase it fires on, so it cannot excuse the same rule anywhere else. Nothing is added here without a reason a reader can check.
+ */
+export const REVIEWED_FALSE_POSITIVES: { rule: string; phrase: string; reason: string }[] = [
+  { rule: "MUCH_COUNTABLE", phrase: "how much cats sleep", reason: "'how much' measures the amount of sleep (uncountable), not the cats" },
+  { rule: "QUIET_QUITE", phrase: "the store is quiet like this", reason: "'quiet' (not noisy) is the meaning: the store is calm" },
+  { rule: "EN_COMPOUNDS_WELL_EQUIPPED", phrase: "so large and well equipped", reason: "after the noun (predicative) 'well equipped' takes no hyphen" },
+  { rule: "EVERYDAY_EVERY_DAY", phrase: "with everyday and travel examples", reason: "'everyday' is the adjective before 'examples'" },
+];
+
+const reviewedFalsePositive = (text: string, m: LtMatch) =>
+  REVIEWED_FALSE_POSITIVES.some((r) => {
+    if (r.rule !== m.rule.id) return false;
+    const at = text.indexOf(r.phrase);
+    return at >= 0 && m.offset >= at && m.offset + m.length <= at + r.phrase.length;
+  });
+
+export const isBlockingKind =(m: LtMatch) => BLOCKING_CATEGORIES.has(m.rule.category.id) || BLOCKING_ISSUES.has(m.rule.issueType ?? "");
 
 /** ranges of text inside double quotes (straight or curly): quoted learner mistakes in notes */
 export function quotedRanges(text: string): [number, number][] {
@@ -40,7 +58,7 @@ export function blockingFindings(text: string, us: LtMatch[], opts: { quotesExem
   const inQuote = (m: LtMatch) => quotes.some(([a, b]) => m.offset >= a && m.offset + m.length <= b);
   const out: GateFinding[] = [];
   for (const m of us) {
-    if (!isBlockingKind(m) || inQuote(m)) continue;
+    if (!isBlockingKind(m) || inQuote(m) || reviewedFalsePositive(text, m)) continue;
     const word = text.slice(m.offset, m.offset + m.length);
     if (ALLOWLIST.has(word.toLowerCase())) continue;
     out.push({

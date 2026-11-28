@@ -74,12 +74,15 @@ export default defineGate("gate:key-typable", async (bank: Bank) => {
       }
     }
 
-    // K3 — the module documents punctuation-insensitive marking. Prove it.
+    // K3 — RR-419 (DET-05): the official rule is that spelling and punctuation COUNT (the closer, the higher). Prove both halves:
+    // the exact sentence scores 100%, and dropping its punctuation scores LESS (an item whose marking ignored punctuation would pass
+    // a learner the test would not).
+    if (score(sentence, sentence) < 1) k3.push(`${it.title}: the exact sentence does not score 100%`);
     const bare = stripPunctuation(sentence);
     if (bare !== sentence) {
       const f = score(sentence, bare);
-      if (f < 1) {
-        k3.push(`${it.title}: dropping punctuation scores ${(f * 100).toFixed(0)}%, not 100%`);
+      if (f >= 1) {
+        k3.push(`${it.title}: dropping punctuation still scores 100% — punctuation must count`);
       }
     }
 
@@ -92,12 +95,12 @@ export default defineGate("gate:key-typable", async (bank: Bank) => {
   report.push(`  LISTEN_AND_TYPE: ${listen.length} key(s) checked`);
   report.push(`    K1 normalises to usable tokens : ${listen.length - k1.length}/${listen.length}`);
   report.push(`    K2 plain-keyboard round-trip   : ${listen.length - k2.length}/${listen.length}`);
-  report.push(`    K3 punctuation-insensitive     : ${listen.length - k3.length}/${listen.length}`);
+  report.push(`    K3 punctuation counts          : ${listen.length - k3.length}/${listen.length}`);
   report.push(`    K4 free of digit ambiguity     : ${listen.length - k4.length}/${listen.length}`);
 
   if (k1.length) findings.push({ severity: "FAIL", code: "KEY-UNANSWERABLE", message: "Key does not survive normalisation.", items: k1 });
   if (k2.length) findings.push({ severity: "FAIL", code: "KEY-NOT-TYPABLE", message: "A correct answer typed on a plain keyboard loses marks.", items: k2 });
-  if (k3.length) findings.push({ severity: "FAIL", code: "KEY-PUNCTUATION-SENSITIVE", message: "Marking is not punctuation-insensitive as documented.", items: k3 });
+  if (k3.length) findings.push({ severity: "FAIL", code: "KEY-PUNCTUATION-SENSITIVE", message: "Listen and Type marking does not count punctuation as the 2026 guide says (RR-419 DET-05).", items: k3 });
   if (k4.length) findings.push({ severity: "WARN", code: "KEY-DIGIT-AMBIGUITY", message: "Digits in a listening key: the taker cannot know whether to type '7' or 'seven'.", items: k4 });
 
   // ================= READ_AND_SELECT =================

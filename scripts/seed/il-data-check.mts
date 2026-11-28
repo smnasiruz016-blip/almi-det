@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     console.log(
       `  ${it.title.slice(0, 46).padEnd(46)} ${it.difficulty.padEnd(11)} ${it.topicTag
         .slice(0, 14)
-        .padEnd(14)} ${String(completeBlanks(p.complete.text).length).padStart(6)} ${String(
+        .padEnd(14)} ${String("text" in p.complete ? completeBlanks(p.complete.text).length : p.complete.sentences.length).padStart(6)} ${String(
         p.turns.length,
       ).padStart(5)}`,
     );

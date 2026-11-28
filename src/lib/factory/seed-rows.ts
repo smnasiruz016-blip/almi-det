@@ -67,7 +67,8 @@ export function seedRowFor(it: ModelItem, d: TypeDefaults): SeedRow {
   }
 }
 
-export const seedRows = (data: ModelData, d: TypeDefaults) => data.items.filter((i) => i.status === "ready").map((i) => seedRowFor(i, d));
+// RR-419: an item attached to a LIVE row (liveItemId) is never seeded: it is already in the bank.
+export const seedRows = (data: ModelData, d: TypeDefaults) => data.items.filter((i) => i.status === "ready" && !i.liveItemId).map((i) => seedRowFor(i, d));
 
 /** the seed writes only with BOTH --confirm AND FACTORY_WRITE=yes; anything else is a dry run */
 export const writeAllowed = (argv: string[], env: Record<string, string | undefined>) => argv.includes("--confirm") && env.FACTORY_WRITE === "yes";

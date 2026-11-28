@@ -4,7 +4,7 @@
 //
 //   READ_THEN_SPEAK    prompt SHOWN, 90 seconds.
 //   LISTEN_THEN_SPEAK  the question is AUDIO ONLY, 90 seconds.
-//   SPEAKING_SAMPLE    prompt SHOWN, 3 minutes, unscored in the real DET.
+//   SPEAKING_SAMPLE    prompt SHOWN, 3 minutes, scored for Speaking in the real DET.
 //
 // LISTEN_THEN_SPEAK IS THE ONE THAT WITHHOLDS. Its `question` is the listening
 // half of the task: the taker has to understand it by ear before they can answer
@@ -31,6 +31,8 @@ const rubricSchema = z.object({
 
 export const readThenSpeakPayloadSchema = z.object({
   prompt: z.string().min(1),
+  /** RR-419 (DET-08): the points shown under the question, to organize the answer. Absent on items written before RR-419. */
+  bullets: z.array(z.string().min(1)).optional(),
   rubric: rubricSchema,
 });
 
@@ -55,6 +57,9 @@ export const spokenResponseSchema = z.object({
 export const RTS_SPEAK_SECONDS = 90;
 export const LTS_SPEAK_SECONDS = 90;
 export const SS_SPEAK_SECONDS = 180;
+/** RR-419 · official preparation times (DET Question Guide 2026): Read, Then Speak 20 s, Speaking Sample 30 s. */
+export const RTS_PREP_SECONDS = 20;
+export const SS_PREP_SECONDS = 30;
 
 /** DetItemAudio.seg for a Listen Then Speak question. One clip per item, so 0 —
  *  the same slot Listen and Type uses for its single sentence. */
@@ -62,18 +67,17 @@ export const LTS_QUESTION_SEG = 0;
 export const LTS_QUESTION_LABEL = "question";
 
 /**
- * Shown wherever a Speaking Sample is rated. Same promise the Writing Sample
- * makes, for the same reason: in the official DET this sample goes to
- * institutions UNSCORED, and a practice tool that lets someone believe otherwise
- * has misled them about the exam. It travels in the PROJECTED payload so a
- * redesign of the composer cannot quietly drop it.
+ * Shown wherever a Speaking Sample is rated. RR-419 (DET-15): in the 2026 DET
+ * this sample IS scored with the speaking criteria and is also shared with
+ * schools; the old claim that it was not scored was false and is gone. It travels
+ * in the PROJECTED payload so a redesign of the composer cannot quietly drop it.
  */
 export const SPEAKING_SAMPLE_NOTE =
-  "In the official test this sample is sent to universities unscored; here we grade it so you can practise.";
+  "In the real test this sample is scored for Speaking (content, discourse coherence, fluency, grammar, lexis, pronunciation), and a video of it is sent to the schools you share your results with. Here it is rated from a transcript, as practice.";
 
 // ---------------------------------------------------------- projections -----
 
-export type RTSView = { prompt: string; speakSeconds: number; transcriptNote: string };
+export type RTSView = { prompt: string; bullets: string[]; prepSeconds: number; speakSeconds: number; transcriptNote: string };
 export type LTSView = {
   /** null until the question clip has been rendered. Never accompanied by text. */
   audioUrl: string | null;
@@ -83,6 +87,7 @@ export type LTSView = {
 export type SSView = {
   category: string;
   prompt: string;
+  prepSeconds: number;
   speakSeconds: number;
   transcriptNote: string;
   practiceNote: string;
@@ -98,7 +103,7 @@ function fail(taskType: string, err: z.ZodError): never {
 export function projectRTSView(raw: unknown, note: string): RTSView {
   const p = readThenSpeakPayloadSchema.safeParse(raw);
   if (!p.success) fail("READ_THEN_SPEAK", p.error);
-  return { prompt: p.data.prompt, speakSeconds: RTS_SPEAK_SECONDS, transcriptNote: note };
+  return { prompt: p.data.prompt, bullets: p.data.bullets ?? [], prepSeconds: RTS_PREP_SECONDS, speakSeconds: RTS_SPEAK_SECONDS, transcriptNote: note };
 }
 
 /**
@@ -126,6 +131,7 @@ export function projectSSView(raw: unknown, note: string): SSView {
   return {
     category: p.data.category,
     prompt: p.data.prompt,
+    prepSeconds: SS_PREP_SECONDS,
     speakSeconds: SS_SPEAK_SECONDS,
     transcriptNote: note,
     practiceNote: SPEAKING_SAMPLE_NOTE,

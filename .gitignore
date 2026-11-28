@@ -15,3 +15,4 @@ dist/
 
 # TypeScript incremental build cache — machine-specific, never commit
 *.tsbuildinfo
+scripts/rr419/_work/

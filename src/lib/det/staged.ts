@@ -58,7 +58,16 @@ export type StoredAnswers = {
   summary: string;
 };
 
-export type StagePatch = Partial<StoredAnswers>;
+/**
+ * RR-419: a task whose state is not answers in the four bags above (Read and Select's word run, Interactive Reading's step answers)
+ * keeps it under `run`, written ONLY by its driver and replaced as a whole on each allowed step. The driver decides what may change;
+ * the merge just keeps the latest record and never drops it.
+ */
+export type StagePatch = Partial<StoredAnswers> & { run?: unknown };
+
+/** What a driver may need beyond the payload. `now` is the server's clock (timed steps); `pool` is a task's shared item pool (Read
+ *  and Select draws its words from every active item, keyed answers included, and the pool never leaves the server). */
+export type StageContext = { now?: number; pool?: unknown; seed?: string };
 
 export type StageAdvance =
   | { ok: true; progress: StageProgress; patch: StagePatch }
@@ -87,10 +96,12 @@ export type StageDriver = {
    * `{ stage: string }` from the route would have thrown that away at the one
    * boundary where being strict is the point.
    */
-  advance: (payload: unknown, stored: unknown, step: unknown) => StageAdvance;
+  advance: (payload: unknown, stored: unknown, step: unknown, ctx?: StageContext) => StageAdvance;
   /** The view for the taker's current position. Same function the render seam
    *  calls, so the post-step view and a reload agree by construction. */
-  project: (payload: unknown, ctx: { audio?: Record<number, string>; stored?: unknown }) => unknown;
+  project: (payload: unknown, ctx: { audio?: Record<number, string>; stored?: unknown; now?: number }) => unknown;
+  /** RR-419: the driver needs the shared pool (loaded server-side by src/lib/det/projection-context.ts). */
+  needsPool?: boolean;
 };
 
 /** Progress as the server recorded it, or the task's start state. Never throws:
@@ -137,13 +148,16 @@ export function mergeStoredAnswers(
   stored: unknown,
   patch: StagePatch,
   progress: StageProgress,
-): StoredAnswers & { progress: StageProgress } {
+): StoredAnswers & { progress: StageProgress; run?: unknown } {
   const prior = readStoredAnswers(stored);
+  const priorRun = (stored as { run?: unknown } | null | undefined)?.run;
+  const run = patch.run !== undefined ? patch.run : priorRun;
   return {
     filled: { ...prior.filled, ...(patch.filled ?? {}) },
     chosen: { ...prior.chosen, ...(patch.chosen ?? {}) },
     text: { ...prior.text, ...(patch.text ?? {}) },
     summary: patch.summary ?? prior.summary,
     progress,
+    ...(run !== undefined ? { run } : {}),
   };
 }

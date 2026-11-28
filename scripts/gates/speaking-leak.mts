@@ -14,7 +14,7 @@
 //                       by value. Its stimulus is AUDIO.
 //   SL5 TRANSCRIPT NOTE every rubric-based spoken type carries the sentence
 //                       saying the rating comes from a transcript, and
-//                       SPEAKING_SAMPLE additionally carries the unscored note.
+//                       SPEAKING_SAMPLE additionally carries its practice note.
 //
 // SL4 IS THE ONE THIS TYPE EXISTS FOR. `question` is not an answer key — it is
 // the LISTENING HALF OF THE TASK. Printing it beside the clip turns a
@@ -41,11 +41,11 @@ const RA = "READ_ALOUD";
 const IS = "INTERACTIVE_SPEAKING";
 
 const ALLOWED: Record<string, readonly string[]> = {
-  [RTS]: ["prompt", "speakSeconds", "transcriptNote"],
+  [RTS]: ["prompt", "bullets", "prepSeconds", "speakSeconds", "transcriptNote"],
   [LTS]: ["audioUrl", "speakSeconds", "transcriptNote"],
-  [SS]: ["category", "prompt", "speakSeconds", "transcriptNote", "practiceNote"],
+  [SS]: ["category", "prompt", "prepSeconds", "speakSeconds", "transcriptNote", "practiceNote"],
   [RA]: ["text"],
-  [IS]: ["stage", "topic", "register", "answered", "current", "transcriptNote"],
+  [IS]: ["stage", "topic", "register", "topics", "answered", "current", "transcriptNote"],
 };
 
 const FORBIDDEN_KEYS = ["rubric", "reference", "traits", "question"];

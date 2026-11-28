@@ -1,5 +1,5 @@
-// Honest results surface. Shows the four DET subscores as practice-estimate
-// RANGES (never a single number, never a fabricated overall), a readiness band
+// Honest results surface. Shows the DET subscores (Listening, Speaking, Reading,
+// Writing) as practice-estimate RANGES (never a single invented number), a readiness band
 // label, the per-task review, and the standing "practice estimate" disclaimer.
 //
 // `variant="single"` is a standalone attempt; `variant="step"` is one step
@@ -10,7 +10,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { DetAttempt, DetItem, DetTaskType } from "@prisma/client";
-import type { DetSkill, SubscoreEstimate } from "@/lib/det/types";
+import type { DetSkill } from "@/lib/det/types";
+import { aggregateSession } from "@/lib/det/session-aggregate";
 import { overallReadiness } from "@/lib/det/subscores";
 import type { TaskDef } from "@/lib/det/registry";
 import { DET_TASKS } from "@/lib/det/registry";
@@ -51,16 +52,15 @@ import {
   writingSampleResponseSchema,
   WRITING_SAMPLE_NOTE,
 } from "@/lib/det/tasks/writing-sample";
-import {
-  WRITING_TRAIT_KEYS,
-  WRITING_TRAIT_LABEL,
-  type WritingFeedback,
-} from "@/lib/det/tasks/writing-rater";
+import { type WritingFeedback } from "@/lib/det/tasks/writing-rater";
+import { criteriaRows, WRITING_TRAIT_NAMES } from "@/lib/det/criteria";
 import {
   interactiveSpeakingPayloadSchema,
   isTranscripts,
 } from "@/lib/det/tasks/interactive-speaking";
 import { readStoredAnswers } from "@/lib/det/staged";
+import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
+import { isIRv2, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
 import {
   readThenSpeakPayloadSchema,
   listenThenSpeakPayloadSchema,
@@ -68,8 +68,6 @@ import {
   SPEAKING_SAMPLE_NOTE,
 } from "@/lib/det/tasks/spoken-rubric";
 import {
-  SPEAKING_TRAIT_KEYS,
-  SPEAKING_TRAIT_LABEL,
   SPEAKING_TRANSCRIPT_NOTE,
   type SpeakingFeedback,
 } from "@/lib/det/tasks/speaking-rater";
@@ -84,14 +82,59 @@ import type {
 } from "@/lib/det/tasks/write-about-the-photo";
 import type { SpeakAboutPhotoFeedback } from "@/lib/det/tasks/speak-about-the-photo";
 
-const EMPTY_ESTIMATE: SubscoreEstimate = {
-  literacy: null,
-  comprehension: null,
-  conversation: null,
-  production: null,
-};
+
+// RR-419: the six-question review: each blank, then each question, with the part credit a highlight earned.
+function InteractiveReadingV2Review({ item, attempt }: { item: DetItem; attempt: DetAttempt }) {
+  const { detail } = scoreIRv2(item.payload, attempt.response);
+  const cls = (ok: boolean) => `rounded-lg border px-3 py-2 text-sm ${ok ? "border-almi-teal/40 bg-almi-teal/5" : "border-almi-coral/40 bg-almi-coral/5"}`;
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-bold uppercase tracking-wider text-almi-teal">1 · Complete the Sentences</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {detail.blanks.map((b, i) => (
+          <div key={b.id} className={cls(b.ok)}>
+            <p className="font-medium text-almi-ink">{i + 1}. {b.correct}</p>
+            {!b.ok && <p className="text-xs text-almi-text-muted">you chose {b.chosen ? `"${b.chosen}"` : "nothing"}</p>}
+          </div>
+        ))}
+      </div>
+      {detail.questions.map((q, i) => (
+        <div key={i} className={cls(q.credit >= 1)}>
+          <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">
+            {i + 2} · {q.kind === "HIGHLIGHT_THE_ANSWER" ? "Highlight the Answer" : q.label}
+            {q.kind === "HIGHLIGHT_THE_ANSWER" ? ` · ${Math.round(q.credit * 100)}% credit` : ""}
+          </p>
+          {q.kind === "HIGHLIGHT_THE_ANSWER" && <p className="mt-1 text-almi-ink">{q.label}</p>}
+          <p className="mt-1 text-xs text-almi-text-muted">
+            Answer: <span className="font-medium text-almi-ink">{q.correct}</span>
+            {q.credit < 1 && <> · yours: {q.chosen ? `"${q.chosen}"` : "nothing"}</>}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function ReadAndSelectReview({ item, attempt }: { item: DetItem; attempt: DetAttempt }) {
+  const run = readRasRun(attempt.response);
+  if (run) {
+    const { detail } = scoreRasRun(run);
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {detail.words.map((w, i) => (
+          <div key={i} className={`rounded-lg border px-3 py-2 text-sm ${w.correct ? "border-almi-teal/40 bg-almi-teal/5" : "border-almi-coral/40 bg-almi-coral/5"}`}>
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-almi-ink">{w.text}</span>
+              <span aria-hidden>{w.correct ? "✓" : "✗"}</span>
+            </div>
+            <p className="text-xs text-almi-text-muted">
+              {w.real ? "Real word" : "Not a word"} · band {w.band} · {w.late || w.said === "none" ? "no answer in 5 s" : `you said ${w.said === "yes" ? "Yes" : "No"}`}
+            </p>
+          </div>
+        ))}
+      </div>
+    );
+  }
   const payload = readAndSelectPayloadSchema.safeParse(item.payload);
   const response = readAndSelectResponseSchema.safeParse(attempt.response);
   if (!payload.success || !response.success) return null;
@@ -160,6 +203,7 @@ function ReadAndCompleteReview({ item, attempt }: { item: DetItem; attempt: DetA
 }
 
 function InteractiveReadingReview({ item, attempt }: { item: DetItem; attempt: DetAttempt }) {
+  if (isIRv2(item.payload)) return <InteractiveReadingV2Review item={item} attempt={attempt} />;
   const payload = interactiveReadingPayloadSchema.safeParse(item.payload);
   const response = interactiveReadingResponseSchema.safeParse(attempt.response);
   if (!payload.success || !response.success) return null;
@@ -207,7 +251,7 @@ function ListenAndTypeReview({ item, attempt }: { item: DetItem; attempt: DetAtt
         <p className="mt-1 text-almi-text">{detail.typed || "(nothing)"}</p>
       </div>
       <p className="text-xs text-almi-text-muted">
-        {detail.matched} of {detail.total} words matched (case, punctuation and small typos forgiven).
+        Closeness {detail.closeness ?? 0}% (spelling and punctuation count) · {detail.matched} of {detail.total} words exactly right, in order.
       </p>
     </div>
   );
@@ -289,23 +333,11 @@ function SpokenRubricReview({
         </p>
         <p className="mt-1 text-sm text-almi-text">{transcript.trim() || "(nothing transcribed)"}</p>
       </div>
-      {fb && (
-        <TraitFeedback
-          traits={SPEAKING_TRAIT_KEYS.map((k) => [k, fb[k]] as [string, string])}
-          labels={SPEAKING_TRAIT_LABEL}
-          fb={fb}
-        />
-      )}
+      {fb && <TraitFeedback skill="SPEAKING" fb={fb} />}
       <p className="text-xs text-almi-text-muted">{SPEAKING_TRANSCRIPT_NOTE}</p>
     </div>
   );
 }
-
-const IL_TRAIT_LABEL: Record<string, string> = {
-  taskRelevance: "Covers the conversation",
-  rangeAndAccuracy: "Range & accuracy",
-  clarity: "Clarity",
-};
 
 // Interactive Listening is the one HYBRID review: Parts A and B are re-scored
 // here from payload + response (deterministic, so re-deriving them costs
@@ -323,9 +355,9 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
     <div className="space-y-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-almi-teal">
-          Part 1 · the gaps you typed
+          {detail.blanks.some((b) => b.sentence) ? "Listen and Complete · your answers (the idea counts, not the spelling)" : "Part 1 · the gaps you typed"}
         </p>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className={`mt-2 grid gap-2 ${detail.blanks.some((b) => b.sentence) ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"}`}>
           {detail.blanks.map((b) => (
             <div
               key={b.id}
@@ -335,7 +367,8 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
                   : "border-almi-coral/40 bg-almi-coral/5"
               }`}
             >
-              <p className="font-medium text-almi-ink">{b.missing}</p>
+              {b.sentence && <p className="text-xs text-almi-text-muted">{b.sentence}</p>}
+              <p className="font-medium text-almi-ink">{b.sentence ? `A right answer: ${b.missing}` : b.missing}</p>
               {!b.correct && (
                 <p className="text-xs text-almi-text-muted">
                   you typed {b.typed.trim() ? `"${b.typed}"` : "nothing"}
@@ -397,15 +430,7 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
 
         {fb && (
           <div className="mt-4">
-            <TraitFeedback
-              traits={[
-                ["taskRelevance", fb.taskRelevance],
-                ["rangeAndAccuracy", fb.rangeAndAccuracy],
-                ["clarity", fb.clarity],
-              ]}
-              labels={IL_TRAIT_LABEL}
-              fb={fb}
-            />
+            <TraitFeedback skill="WRITING" fb={fb} />
           </div>
         )}
       </div>
@@ -439,7 +464,6 @@ function WritingRubricReview({
           </p>
           <p className="mt-1 text-xs text-almi-text-muted">
             {words(s.text)} word{words(s.text) === 1 ? "" : "s"}
-            {s.minWords ? ` · target at least ${s.minWords}` : ""}
           </p>
         </div>
       ))}
@@ -448,16 +472,10 @@ function WritingRubricReview({
         <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">
           Marked on
         </p>
-        <p className="mt-1 text-sm text-almi-text">{traits.join(" · ")}</p>
+        <p className="mt-1 text-sm text-almi-text">{WRITING_TRAIT_NAMES.join(" · ")}</p>
       </div>
 
-      {fb && (
-        <TraitFeedback
-          traits={WRITING_TRAIT_KEYS.map((k) => [k, fb[k]] as [string, string])}
-          labels={WRITING_TRAIT_LABEL}
-          fb={fb}
-        />
-      )}
+      {fb && <TraitFeedback skill="WRITING" fb={fb} />}
     </div>
   );
 }
@@ -499,41 +517,19 @@ function WritingSampleReview({ item, attempt }: { item: DetItem; attempt: DetAtt
   );
 }
 
-const WRITE_TRAIT_LABEL: Record<string, string> = {
-  taskRelevance: "Describes the photo",
-  rangeAndAccuracy: "Range & accuracy",
-  clarity: "Clarity",
-};
-
 function WritePhotoReview({ attempt }: { attempt: DetAttempt }) {
   const fb = attempt.feedback as WriteAboutPhotoFeedback | null;
   if (!fb) return null;
-  const traits: [string, string][] = [
-    ["taskRelevance", fb.taskRelevance],
-    ["rangeAndAccuracy", fb.rangeAndAccuracy],
-    ["clarity", fb.clarity],
-  ];
-  return <TraitFeedback traits={traits} labels={WRITE_TRAIT_LABEL} fb={fb} />;
+  return <TraitFeedback skill="WRITING" fb={fb} />;
 }
-
-const SPEAK_TRAIT_LABEL: Record<string, string> = {
-  contentRelevance: "Talks about the scene",
-  fluencyOnTopic: "Flow (from transcript)",
-  rangeAndAccuracy: "Range & accuracy",
-};
 
 function SpeakPhotoReview({ attempt }: { attempt: DetAttempt }) {
   const fb = attempt.feedback as SpeakAboutPhotoFeedback | null;
   if (!fb) return null;
   const transcript = (attempt.response as { transcript?: string } | null)?.transcript;
-  const traits: [string, string][] = [
-    ["contentRelevance", fb.contentRelevance],
-    ["fluencyOnTopic", fb.fluencyOnTopic],
-    ["rangeAndAccuracy", fb.rangeAndAccuracy],
-  ];
   return (
     <div className="space-y-4">
-      <TraitFeedback traits={traits} labels={SPEAK_TRAIT_LABEL} fb={fb} />
+      <TraitFeedback skill="SPEAKING" fb={fb} />
       {transcript && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">
@@ -546,22 +542,28 @@ function SpeakPhotoReview({ attempt }: { attempt: DetAttempt }) {
   );
 }
 
+// RR-419 (DET-10): one renderer for every rated answer. The rows are the official criteria (src/lib/det/criteria.ts); feedback stored
+// before RR-419 keeps the trait names it was actually rated with.
 function TraitFeedback({
-  traits,
-  labels,
+  skill,
   fb,
 }: {
-  traits: [string, string][];
-  labels: Record<string, string>;
+  skill: "WRITING" | "SPEAKING";
   fb: { strengths: string[]; improvements: string[]; overallComment: string };
 }) {
+  const rows = criteriaRows(fb as unknown as Record<string, unknown>, skill);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {traits.map(([k, level]) => (
-          <div key={k} className="rounded-lg border border-almi-bg-peach bg-almi-paper px-3 py-2">
-            <p className="text-xs text-almi-text-muted">{labels[k]}</p>
-            <p className="text-sm font-semibold capitalize text-almi-ink">{level}</p>
+        {rows.map((r) => (
+          <div key={r.label} className="rounded-lg border border-almi-bg-peach bg-almi-paper px-3 py-2">
+            <p className="text-xs text-almi-text-muted">{r.label}</p>
+            {r.level ? (
+              <p className="text-sm font-semibold capitalize text-almi-ink">{r.level}</p>
+            ) : (
+              <p className="text-xs text-almi-text-muted">Not rated</p>
+            )}
+            {r.note && <p className="mt-0.5 text-[11px] leading-snug text-almi-text-muted">{r.note}</p>}
           </div>
         ))}
       </div>
@@ -666,7 +668,8 @@ const REVIEWERS: Record<
         {turns.map((t, i) => (
           <div key={i}>
             <p className="text-xs font-bold uppercase tracking-wider text-almi-teal">
-              Question {i + 1} (heard)
+              {t.topic} · Question {i + 1} (heard)
+              {t.path ? ` · ${t.path === "harder" ? "harder" : "easier"} follow-up` : ""}
             </p>
             <p className="mt-1 text-sm text-almi-text-muted">{t.question}</p>
             <p className="mt-1 text-sm text-almi-text">
@@ -674,13 +677,7 @@ const REVIEWERS: Record<
             </p>
           </div>
         ))}
-        {fb && (
-          <TraitFeedback
-            traits={SPEAKING_TRAIT_KEYS.map((k) => [k, fb[k]] as [string, string])}
-            labels={SPEAKING_TRAIT_LABEL}
-            fb={fb}
-          />
-        )}
+        {fb && <TraitFeedback skill="SPEAKING" fb={fb} />}
         <p className="text-xs text-almi-text-muted">{SPEAKING_TRANSCRIPT_NOTE}</p>
       </div>
     );
@@ -704,9 +701,10 @@ export function DetResult({
   attempt: DetAttempt;
   variant?: "single" | "step";
 }) {
-  const estimate = (attempt.subscoreEstimate as SubscoreEstimate | null) ?? EMPTY_ESTIMATE;
+  // RR-419: derived from this attempt's task type and points, never from the
+  // stored subscoreEstimate JSON (older rows carry retired subscore keys).
+  const { estimate } = aggregateSession([attempt]);
   const readiness = overallReadiness(estimate);
-  const provisional = new Set(DET_TASKS[attempt.taskType].feedsSubscores);
 
   return (
     <div className="space-y-8">
@@ -732,10 +730,10 @@ export function DetResult({
       {variant === "single" && (
         <section>
           <h2 className="text-sm font-bold uppercase tracking-wider text-almi-text-muted">
-            Subscore estimates (10–160 scale)
+            Subscore estimate (10–160 scale)
           </h2>
           <div className="mt-3">
-            <SubscoreRanges estimate={estimate} provisional={provisional} />
+            <SubscoreRanges estimate={estimate} />
           </div>
         </section>
       )}
@@ -747,7 +745,7 @@ export function DetResult({
         </div>
       </section>
 
-      <ModelAnswers taskType={attempt.taskType} title={item.title} />
+      <ModelAnswers taskType={attempt.taskType} title={item.title} itemId={item.id} />
 
       {variant === "single" && (
         <>
@@ -760,7 +758,7 @@ export function DetResult({
             href={`/practice/${def.slug}`}
             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-almi-coral px-6 py-3 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep"
           >
-            Practise again →
+            Practice again →
           </Link>
         </>
       )}
