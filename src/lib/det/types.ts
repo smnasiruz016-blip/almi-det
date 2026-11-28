@@ -1,42 +1,53 @@
-// Shared DET domain primitives. The four skills and four integrated subscores
-// follow the official Duolingo English Test reporting model (verified
-// 2026-06-24): each subscore combines two skills. We never model a single
-// "overall" — DET's overall is a proprietary adaptive estimate we do not
-// reproduce.
+// Shared DET domain primitives.
+//
+// RR-419 (DET-14): the 2026 DET reports an overall score and FOUR subscores —
+// Listening, Speaking, Reading and Writing — each on the 10–160 scale. The
+// overall is the average of the four, rounded up to the next score ending in 0
+// or 5 (DET Question Guide 2026, "How Your Score Works"). The older integrated
+// subscore names are not part of the 2026 reporting model and appear nowhere in
+// the product.
+//
+// AlmiDET still shows honest RANGES built from practice, never one invented
+// number: a practice task is not a calibrated adaptive test.
 
 export type DetSkill = "READING" | "WRITING" | "LISTENING" | "SPEAKING";
 
-export type SubscoreKey =
-  | "literacy" // Reading + Writing
-  | "comprehension" // Reading + Listening
-  | "conversation" // Speaking + Listening
-  | "production"; // Speaking + Writing
+/** One subscore per skill, in the order the DET reports them. */
+export type SubscoreKey = "listening" | "speaking" | "reading" | "writing";
 
 export const SUBSCORE_KEYS: readonly SubscoreKey[] = [
-  "literacy",
-  "comprehension",
-  "conversation",
-  "production",
+  "listening",
+  "speaking",
+  "reading",
+  "writing",
 ] as const;
 
 export const SUBSCORE_LABEL: Record<SubscoreKey, string> = {
-  literacy: "Literacy",
-  comprehension: "Comprehension",
-  conversation: "Conversation",
-  production: "Production",
+  listening: "Listening",
+  speaking: "Speaking",
+  reading: "Reading",
+  writing: "Writing",
 };
 
 export const SUBSCORE_MEANING: Record<SubscoreKey, string> = {
-  literacy: "Reading and writing in print",
-  comprehension: "Understanding what you read and hear",
-  conversation: "Real-time interactive exchange",
-  production: "Producing language in speech and writing",
+  listening: "Understanding spoken English",
+  speaking: "Answering out loud, clearly and at length",
+  reading: "Understanding written English",
+  writing: "Writing clear, accurate English",
+};
+
+/** The subscore each skill is reported under. */
+export const SKILL_SUBSCORE: Record<DetSkill, SubscoreKey> = {
+  LISTENING: "listening",
+  SPEAKING: "speaking",
+  READING: "reading",
+  WRITING: "writing",
 };
 
 // A practice-estimate range on the 10–160 scale, always step-of-5 aligned.
 export type Range = readonly [number, number];
 
-// Per-subscore estimate; null = not enough evidence yet (skill not practised).
+// Per-subscore estimate; null = not enough evidence yet (skill not practiced).
 export type SubscoreEstimate = Record<SubscoreKey, Range | null>;
 
 // ---- Per-task payload (stimulus + answer key) and response shapes ----
@@ -283,13 +294,11 @@ export type InteractiveWritingResponse = {
 
 // ---- WRITING SAMPLE (Writing, AI) ----
 // One prompt, 30 seconds to read it with the textarea disabled, then 5 minutes
-// to write ~100-130+ words. Single submission — not staged.
+// to write. Single submission — not staged.
 //
-// HONESTY NOTE, and it is required on screen: in the official DET this sample is
-// sent to institutions UNSCORED. We rate it because this is a practice product
-// and feedback is the whole point, but claiming or implying that the real test
-// scores it would be a lie about the exam. WRITING_SAMPLE_NOTE carries that
-// sentence and the projection always emits it.
+// RR-419 (DET-15): in the 2026 DET this sample IS scored with the writing
+// criteria and also shared with schools. WRITING_SAMPLE_NOTE says so and the
+// projection always emits it.
 //
 // SERVER-ONLY: `rubric.reference`, for the same reason as above.
 

@@ -84,6 +84,9 @@ export default defineGate("gate:audio-coverage", async (bank: Bank) => {
         }
       }
 
+      // RR-419: every turn's right reply is spoken in the taker's-side voice once the turn is answered (the history view plays it)
+      refs.push({ label: `reply-${i + 1}`, where: `${where} reply` });
+
       if (t.seg === null) return;
       refs.push({ label: t.seg, where });
 
@@ -202,7 +205,7 @@ export default defineGate("gate:audio-coverage", async (bank: Bank) => {
   }
 
   // ---- INTERACTIVE_SPEAKING: one clip per turn, seg = turn index ----
-  const { interactiveSpeakingPayloadSchema, isTurnSeg } = await import(
+  const { interactiveSpeakingPayloadSchema, isTurnSeg, isV2Clips } = await import(
     "../../src/lib/det/tasks/interactive-speaking"
   );
   const isItems = bank.items.filter((i) => i.taskType === "INTERACTIVE_SPEAKING");
@@ -216,7 +219,7 @@ export default defineGate("gate:audio-coverage", async (bank: Bank) => {
       );
       continue;
     }
-    const want = parsed.data.turns.map((_, i) => isTurnSeg(i));
+    const want = "turns" in parsed.data ? parsed.data.turns.map((_, i) => isTurnSeg(i)) : isV2Clips(parsed.data).map((c) => c.seg);
     isTurnsExpected += want.length;
     const got = new Set(audioUnitsForItem("INTERACTIVE_SPEAKING", it.payload).map((u) => u.seg));
     for (const seg of want) {

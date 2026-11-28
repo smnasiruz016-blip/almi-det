@@ -10,7 +10,7 @@
 // src/lib/det/client-payload.ts). Showing it here would hand the test-taker the
 // exact sentence they are scored on.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 function countWords(text: string): number {
@@ -38,7 +38,20 @@ export function WriteAboutPhotoComposer({
   const [upgrade, setUpgrade] = useState(false);
   const startedAt = useState(() => Date.now())[0];
   const wordCount = useMemo(() => countWords(text), [text]);
-  const ready = wordCount >= minWords;
+  // RR-419 (DET-16): the guide sets no word minimum, so none is shown or enforced here.
+  void minWords;
+  const ready = wordCount >= 1;
+  // RR-419: the official time is 1 minute. When it is over the text is locked (nothing is sent without the learner pressing Submit,
+  // because this is the AI-rated task).
+  const [left, setLeft] = useState(60);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = Math.max(0, 60 - Math.floor((Date.now() - startedAt) / 1000));
+      setLeft(s);
+      if (s <= 0) clearInterval(t);
+    }, 500);
+    return () => clearInterval(t);
+  }, [startedAt]);
 
   async function submit() {
     setSubmitting(true);
@@ -75,7 +88,12 @@ export function WriteAboutPhotoComposer({
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-almi-text">{prompt}</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm text-almi-text">{prompt}</p>
+        <span className="shrink-0 text-xs font-semibold text-almi-text-muted" aria-live="polite">
+          {left > 0 ? `0:${String(left).padStart(2, "0")} left` : "Time is up: submit what you wrote"}
+        </span>
+      </div>
 
       <figure className="overflow-hidden rounded-2xl border border-almi-bg-peach bg-almi-bg">
         {imageUrl ? (
@@ -96,15 +114,16 @@ export function WriteAboutPhotoComposer({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
+          readOnly={left <= 0}
           rows={7}
           placeholder="Describe what you see…"
           className="w-full rounded-xl border border-almi-bg-peach bg-almi-paper p-4 text-sm text-almi-ink focus:border-almi-accent focus:outline-none"
         />
         <div className="mt-1 flex items-center justify-between text-xs">
           <span className={ready ? "text-almi-teal" : "text-almi-text-muted"}>
-            {wordCount} / {minWords} words
+            {wordCount} word{wordCount === 1 ? "" : "s"}
           </span>
-          {!ready && <span className="text-almi-text-muted">Write at least {minWords} words to submit</span>}
+          <span className="text-almi-text-muted">Describe what is happening, in full sentences.</span>
         </div>
       </div>
 

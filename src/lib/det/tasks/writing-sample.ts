@@ -1,17 +1,16 @@
 // WRITING SAMPLE (Writing, AI) — one prompt, 30 seconds to read it, 5 minutes
-// to write ~100-130+ words.
+// to write (the guide sets no word count).
 //
 // NOT STAGED. There is one prompt and one submission, so this needs none of the
 // staged machinery — the 30-second prep is a UI state, not a server-enforced
 // lock, because there is nothing to withhold: the taker is meant to be reading
 // the prompt during it.
 //
-// THE HONESTY NOTE IS PART OF THE PROJECTION, not the composer's copy. In the
-// official DET this sample is sent to institutions UNSCORED. We rate it because
-// this is a practice product and feedback is the whole point — but a practice
-// tool that lets someone believe the real test scores this has misled them about
-// the exam. Putting the sentence in the projected payload means it cannot be
-// dropped by a redesign of the composer without the gate noticing.
+// THE HONESTY NOTE IS PART OF THE PROJECTION, not the composer's copy. RR-419
+// (DET-15): in the 2026 DET this sample IS scored with the writing criteria and
+// is also shared with schools; the old claim that it was not scored was false.
+// Putting the sentence in the projected payload means it cannot be dropped by a
+// redesign of the composer without the gate noticing.
 //
 // SERVER-ONLY: `rubric.reference` — what a strong answer does, in prose. That is
 // the rater's target, the same class of field as the photo tasks' `imageAlt`.
@@ -48,7 +47,7 @@ export const WS_WRITE_SECONDS = 300;
  * honesty claim.
  */
 export const WRITING_SAMPLE_NOTE =
-  "In the official test this sample is sent to universities unscored; here we grade it so you can practise.";
+  "In the real test this sample is scored for Writing (content, discourse coherence, grammar, lexis) and is also sent to the schools you share your results with. Here it is rated the same way, as practice.";
 
 /** Under this many words the response is treated as under-length by the rater.
  *  The projected `targetWords` is free text for the taker ("100–130+"); this is

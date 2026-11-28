@@ -190,8 +190,8 @@ function renderWelcomeHtml(name: string | null | undefined): string {
   return shell(`
     <p style="margin:0 0 16px 0;">${greeting(name)}</p>
     <p style="margin:0 0 16px 0;">Your email is confirmed and your AlmiDET account is ready.</p>
-    <p style="margin:0 0 8px 0;">You can start practising exam questions right away. Your readiness score is honest — it reflects only the questions you have actually answered, so what you see is where you really stand.</p>
-    ${ctaButton(practiceUrl, "Start practising")}
+    <p style="margin:0 0 8px 0;">You can start practicing exam questions right away. Your readiness score is honest — it reflects only the questions you have actually answered, so what you see is where you really stand.</p>
+    ${ctaButton(practiceUrl, "Start practicing")}
     <p style="margin:0 0 8px 0;font-size:14px;color:${COLOR_TEXT_MUTED};">Or open <a href="${practiceUrl}" style="color:${COLOR_TEXT_MUTED};">${practiceUrl}</a></p>
     <p style="margin:0;">If you have any question, just reply to this email.</p>
   `);
@@ -203,9 +203,9 @@ function renderWelcomeText(name: string | null | undefined): string {
 
 Your email is confirmed and your AlmiDET account is ready.
 
-You can start practising exam questions right away. Your readiness score is honest — it reflects only the questions you have actually answered, so what you see is where you really stand.
+You can start practicing exam questions right away. Your readiness score is honest — it reflects only the questions you have actually answered, so what you see is where you really stand.
 
-Start practising: ${SITE_URL}/practice
+Start practicing: ${SITE_URL}/practice
 
 If you have any question, just reply to this email.
 

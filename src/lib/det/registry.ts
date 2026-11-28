@@ -60,6 +60,8 @@ import {
 } from "@/lib/det/tasks/writing-sample";
 import { evaluateWriting } from "@/lib/det/tasks/writing-rater";
 import { readStoredAnswers } from "@/lib/det/staged";
+import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
+import { isIRv2, readIRRun, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
 
 export type ScoringMode = "DETERMINISTIC" | "AI";
 
@@ -70,10 +72,16 @@ export type TaskDef = {
   skill: DetSkill;
   scoringMode: ScoringMode;
   feedsSubscores: SubscoreKey[];
-  blurb: string; // per-task intro copy (master doc §7)
+  blurb: string; // learner-facing description, AlmiDET's own words (RR-419 DET-16)
   live: boolean; // built in v1 (Phase 2) vs planned
+  /** RR-419 DET-12: not in the 2026 test. Kept as extra practice, labelled so,
+   *  and never part of a full test. */
+  extraPractice?: boolean;
 };
 
+// RR-419 (DET-16): every description is written from the DET Question Guide
+// (2026) in AlmiDET's own words. No sentence of the guide is copied, and no
+// word minimum appears unless the guide gives one (it gives none).
 export const DET_TASKS: Record<DetTaskType, TaskDef> = {
   READ_AND_SELECT: {
     taskType: "READ_AND_SELECT",
@@ -83,7 +91,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.READING,
     blurb:
-      "Mark the words that are real English words and leave the invented ones unmarked — quick reading recognition.",
+      "Words appear one by one. Decide quickly whether each is a real English word: Yes or No, with 5 seconds per word. A word left unanswered counts as wrong, and the words get harder or easier as you go.",
     live: true,
   },
   READ_AND_COMPLETE: {
@@ -94,7 +102,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.READING,
     blurb:
-      "A short passage with letters missing from some words. Use the sentence around each gap to work out the word, and type the letters that are missing.",
+      "A short paragraph where some words are cut in half. Type the missing endings. The first and last sentences are complete, two gaps are never side by side, and each word is marked on its own: it must be spelled correctly.",
     live: true,
   },
   INTERACTIVE_READING: {
@@ -105,7 +113,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.READING,
     blurb:
-      "One passage, several questions: complete the sentences, choose what belongs in a gap, pick out the sentence that answers a question, and judge the main idea and the best title.",
+      "One passage and six questions, one after another: pick the right words for the gaps in the first half, choose the sentence that joins the two halves, highlight two answers in the text, then choose the main idea and the best title.",
     live: true,
   },
   FILL_IN_THE_BLANKS: {
@@ -116,7 +124,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.READING,
     blurb:
-      "One sentence with letters missing from a single word. There is no passage to fall back on — the sentence itself has to tell you which word belongs.",
+      "One sentence with the second half of one word missing. Use the rest of the sentence to work out the word and type its ending. It is right only if it is spelled correctly.",
     live: true,
   },
   LISTEN_AND_TYPE: {
@@ -127,22 +135,11 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.LISTENING,
     blurb:
-      "Listen to a short sentence and type exactly what you hear. Replays are limited, so listen closely.",
+      "Hear a sentence and type it exactly. You can play it up to three times. Spelling and punctuation count: the closer your sentence is to the one you heard, the higher your score.",
     live: true,
   },
-  // HYBRID, declared AI on purpose. Parts A and B are marked deterministically,
-  // but Part C calls Anthropic — and `scoringMode` is what the submit route
-  // reads to decide whether hasPaidAccess() must hold. Declaring this
-  // DETERMINISTIC would route a paid AI call around the one chokepoint that
-  // gates it, so every free attempt would spend on the rater.
-  //
-  // `live: false` — and no longer for want of content. All 12 conversations are
-  // authored and green on every gate, and the composer is built. It stays dark
-  // because the type is not IN THE DATABASE: migrations 4-7 are unapplied, the
-  // items are unseeded, and none of the 60 clips are rendered. Flipping this
-  // before that chain runs offers a task whose pool is empty.
-  // Order, and it is not optional: migrate deploy -> seed -> audio:render ->
-  // live: true. See docs/DEPLOY-RUNBOOK.md.
+  // HYBRID, declared AI on purpose: Part C calls the rater, and `scoringMode` is
+  // what the submit route reads to decide whether hasPaidAccess() must hold.
   INTERACTIVE_LISTENING: {
     taskType: "INTERACTIVE_LISTENING",
     slug: "interactive-listening",
@@ -151,7 +148,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.LISTENING,
     blurb:
-      "One conversation, three parts: fill the gaps in what you hear, choose the best reply at each turn, then summarize the whole exchange in your own words.",
+      "A short situation in three parts: complete three sentences about what you heard (the idea counts, not the spelling), choose the best reply at each turn of a conversation, then summarize it in 75 seconds.",
     live: true,
   },
   WRITE_ABOUT_THE_PHOTO: {
@@ -162,12 +159,10 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.WRITING,
     blurb:
-      "Write at least 50 words describing the scene. You'll get honest feedback on relevance, range, and clarity.",
+      "Describe a photo in writing in 1 minute. Go beyond naming things: say what is happening, in full sentences. Rated on content, discourse coherence, grammar and lexis.",
     live: true,
   },
-  // PROGRESSIVE, like Interactive Listening — Part 1 locks before Part 2's
-  // prompt exists on the wire. live: false until the deferred deploy chain runs
-  // (migrate -> seed -> live); one reference item is a proof, not a bank.
+  // PROGRESSIVE — Part 1 locks before Part 2's prompt exists on the wire.
   INTERACTIVE_WRITING: {
     taskType: "INTERACTIVE_WRITING",
     slug: "interactive-writing",
@@ -176,13 +171,9 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.WRITING,
     blurb:
-      "Two linked prompts. Write your view first — it locks when you submit — then answer a follow-up that asks you to argue the other side fairly.",
+      "30 seconds to plan, 5 minutes to answer a question, then 3 minutes for a follow-up on the same topic that asks about an idea you have not written about yet. Both parts are rated together.",
     live: true,
   },
-  // In the official DET this sample is sent to institutions UNSCORED. We rate it
-  // because this is a practice tool and feedback is the point; the composer says
-  // so on screen, and the sentence is carried in the PROJECTION so a redesign
-  // cannot quietly drop it.
   WRITING_SAMPLE: {
     taskType: "WRITING_SAMPLE",
     slug: "writing-sample",
@@ -191,14 +182,10 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.WRITING,
     blurb:
-      "Read the prompt for 30 seconds, then write 100-130+ words in five minutes. The real test sends this to universities unscored — here you get feedback on it.",
+      "30 seconds to read and plan, then 5 minutes to write about an experience or an opinion. In the real test it is scored for Writing and the schools you send your results to can read it.",
     live: true,
   },
-  // DETERMINISTIC and PAID — the two are not in tension here. Grading is
-  // arithmetic on two strings, so `scoringMode` is honest; the paid gate comes
-  // from being a SPEAKING task, which both submit routes check independently of
-  // scoringMode. Labelling it "AI" to buy the paid gate would have been a lie
-  // about how it is marked.
+  // EXTRA PRACTICE (RR-419 DET-12): not part of the 2026 test.
   READ_ALOUD: {
     taskType: "READ_ALOUD",
     slug: "read-aloud",
@@ -207,34 +194,33 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "DETERMINISTIC",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "Read one sentence aloud. We transcribe the recording and check it word by word against the sentence — this measures what was heard, not your accent.",
+      "Extra practice — not part of the 2026 test. Read one sentence aloud; we transcribe the recording and check it word by word against the sentence. It measures what was heard, not your accent.",
     live: true,
+    extraPractice: true,
   },
-  // The three rubric-based speaking types. All AI, all paid — the paid gate and
-  // the daily cap come from being SPEAKING tasks, checked by both submit routes.
-  // Each rates a TRANSCRIPT: the blurbs say so, because a learner reading
-  // "speaking score" will otherwise hear "accent score".
   READ_THEN_SPEAK: {
     taskType: "READ_THEN_SPEAK",
     slug: "read-then-speak",
-    label: "Read Then Speak",
+    label: "Read, Then Speak",
     skill: "SPEAKING",
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "Read a prompt on screen, then speak about it for up to 90 seconds. We rate the ideas, flow, vocabulary and grammar from a transcript — not your accent.",
+      "Read a question about your life or your opinion, use 20 seconds to plan with the bullet points, then speak for up to 90 seconds. The question stays on screen while you speak.",
     live: true,
   },
+  // EXTRA PRACTICE (RR-419 DET-12): not part of the 2026 test.
   LISTEN_THEN_SPEAK: {
     taskType: "LISTEN_THEN_SPEAK",
     slug: "listen-then-speak",
-    label: "Listen Then Speak",
+    label: "Listen, Then Speak",
     skill: "SPEAKING",
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "Listen to a spoken question — there is no text to read — then answer it aloud for up to 90 seconds. Understanding the question by ear is part of the task.",
+      "Extra practice — not part of the 2026 test. Hear a question (there is no text to read), then answer it aloud. Understanding the question by ear is part of the task.",
     live: true,
+    extraPractice: true,
   },
   SPEAKING_SAMPLE: {
     taskType: "SPEAKING_SAMPLE",
@@ -244,12 +230,10 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "Speak for up to three minutes on one topic. The real test sends this to universities unscored; here you get feedback on it.",
+      "30 seconds to read and plan, then up to 3 minutes to speak about an experience or an opinion. In the real test it is scored for Speaking and the schools you send your results to see a video of it.",
     live: true,
   },
-  // The last speaking type: staged AND spoken. One interview is ONE attempt
-  // against the daily cap and costs four transcriptions plus a single holistic
-  // rating, because what it measures is how someone sustains an exchange.
+  // Staged AND spoken.
   INTERACTIVE_SPEAKING: {
     taskType: "INTERACTIVE_SPEAKING",
     slug: "interactive-speaking",
@@ -258,7 +242,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "A short spoken interview: you hear each question, answer it aloud, and the next one follows. Rated across the whole exchange from a transcript — not on your accent.",
+      "A short spoken conversation on two topics, 6–8 questions in all. You hear each question once and have 35 seconds to answer, and later questions get harder or easier depending on how you are doing.",
     live: true,
   },
   SPEAK_ABOUT_THE_PHOTO: {
@@ -269,7 +253,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     scoringMode: "AI",
     feedsSubscores: SKILL_FEEDS.SPEAKING,
     blurb:
-      "Speak about the scene for up to 90 seconds. We estimate from a transcript of what you said — not from your accent or audio.",
+      "Look at a photo for 20 seconds, then describe it aloud for up to 90 seconds, as if to someone who cannot see it. You get one recording.",
     live: true,
   },
 };
@@ -334,7 +318,12 @@ export type TaskHandler = {
 export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
   READ_AND_SELECT: {
     mode: "DETERMINISTIC",
+    // RR-419: the run lives on the stored response (each word was marked by the server as it was answered); nothing the final post
+    // carries can change it.
+    prepareResponse: ({ stored, incoming }) => (readRasRun(stored) ? stored : incoming),
     run: async ({ payload, response }) => {
+      const run = readRasRun(response);
+      if (run) return scoreRasRun(run);
       const p = readAndSelectPayloadSchema.parse(payload);
       const r = readAndSelectResponseSchema.parse(response);
       return scoreReadAndSelect(p, r);
@@ -350,7 +339,10 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
   },
   INTERACTIVE_READING: {
     mode: "DETERMINISTIC",
+    // RR-419: a six-question set's answers come from what the stage route recorded, never from the final post.
+    prepareResponse: ({ stored, incoming }) => (readIRRun(stored) ? stored : incoming),
     run: async ({ payload, response }) => {
+      if (isIRv2(payload)) return scoreIRv2(payload, response);
       const p = interactiveReadingPayloadSchema.parse(payload);
       const r = interactiveReadingResponseSchema.parse(response);
       return scoreInteractiveReading(p, r);
@@ -453,7 +445,7 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
         reference: p.rubric.reference,
         context: `TOPIC: ${p.topic}
 REGISTER: ${p.register}
-This is a TWO-PART task: Part 2 asks the candidate to concede a genuine advantage of the option they did NOT choose in Part 1, and to mitigate the downside they themselves raised. Judge whether Part 2 actually engages with Part 1.`,
+This is a TWO-PART task (5 minutes for Part 1, then 3 minutes for Part 2): Part 2 is a second question on the same topic that asks for an idea the candidate did not write about in Part 1. Both parts are judged together; judge whether Part 2 brings in that new idea rather than repeating Part 1.`,
         sections: iwSections(p, r.text),
         minTotalWords: p.part1.minWords + p.part2.minWords,
         userId,
@@ -478,8 +470,8 @@ This is a TWO-PART task: Part 2 asks the candidate to concede a genuine advantag
         reference: p.rubric.reference,
         context: `CATEGORY: ${p.category}
 TOPIC: ${p.topic}
-TARGET LENGTH: ${p.targetWords}
-Note: in the official DET this sample is sent to institutions unscored. This rating is practice feedback only.`,
+TIME: 30 seconds to plan, then 5 minutes to write.
+Note: in the official DET this sample is scored with the writing criteria and is also sent to the schools the test-taker chooses. This rating is AlmiDET practice feedback only.`,
         sections: [{ label: "RESPONSE", prompt: p.prompt, text: r.text }],
         minTotalWords: WS_MIN_WORDS,
         userId,

@@ -51,6 +51,9 @@ import {
   isValidSegLabel,
   turnOrder,
   blankId,
+  isCompleteV2,
+  sentenceId,
+  replySegLabel,
   type ILProgress,
 } from "@/lib/det/tasks/interactive-listening";
 
@@ -87,15 +90,26 @@ export type ILView = {
     youAre: string;
   };
   complete: {
-    /** Withheld once Stage A is submitted — that listening is finished. */
+    /** Legacy dictation: withheld once Stage A is submitted. RR-419 sentences: the scenario may be replayed during Listen and
+     *  Complete AND Listen and Respond (the guide: "at any time"), so it is released in stages A and B. */
     audioUrl: string | null;
+    /** "sentences" (RR-419: 3-4 sentences about the scenario, one missing part each) or "dictation" (legacy). */
+    mode: "sentences" | "dictation";
     text: ILChunkView[];
+    /** RR-419 mode: one entry per sentence; the input sits between `before` and `after`. */
+    sentences: { id: string; before: string; after: string }[];
     /** The taker's OWN typed answers, so a page reload does not lose them. */
     filled: Record<string, string>;
     locked: boolean;
   };
   /** The one thing the taker may act on now. null while still in Stage A. */
   current: ILTurnView | ILSummarizeView | null;
+  /**
+   * RR-419: the conversation so far, released only for turns ALREADY ANSWERED (they are locked, so nothing is left to protect): what the
+   * other speaker said, the right reply, whether the taker chose it, and the right reply spoken in the taker's-side voice. The guide
+   * shows the right answer after each line and lets the taker reread the conversation before the summary.
+   */
+  history: { index: number; heard: string | null; reply: string; wasRight: boolean; replyAudioUrl: string | null }[];
 };
 
 export type ILProjectionInput = {
@@ -194,16 +208,38 @@ export function projectILView(raw: unknown, input: ILProjectionInput = {}): ILVi
   const progress = readILProgress(input.stored);
   const { filled } = readILAnswers(input.stored);
 
+  const c = p.complete;
+  const v2 = isCompleteV2(c);
   let blanks = 0;
-  const text: ILChunkView[] = p.complete.text.map((c) =>
-    typeof c === "string"
-      ? { kind: "text", text: c }
-      : { kind: "blank", id: blankId(blanks++) },
-  );
+  const text: ILChunkView[] = v2
+    ? []
+    : c.text.map((ch) =>
+        typeof ch === "string"
+          ? { kind: "text", text: ch }
+          : { kind: "blank", id: blankId(blanks++) },
+      );
+  const sentences = v2 ? c.sentences.map((s, i) => ({ id: sentenceId(i), before: s.before, after: s.after })) : [];
 
   let current: ILView["current"] = null;
   if (progress.stage === "B") current = projectILTurn(p, progress.turn, audio);
   else if (progress.stage === "C") current = projectILSummarize(p);
+
+  // Turns already answered: index < progress.turn in stage B, every turn in stage C.
+  const answeredTurns = progress.stage === "C" ? p.turns.length : progress.stage === "B" ? Math.max(0, progress.turn) : 0;
+  const { chosen } = readILAnswers(input.stored);
+  const history: ILView["history"] = [];
+  for (let i = 0; i < answeredTurns; i++) {
+    const t = p.turns[i];
+    const order = turnOrder(p, i);
+    const shown = chosen[String(i)];
+    history.push({
+      index: i,
+      heard: t.line,
+      reply: t.options[t.correct] ?? "",
+      wasRight: typeof shown === "number" && order[shown] === t.correct,
+      replyAudioUrl: audioFor(replySegLabel(i), audio),
+    });
+  }
 
   return {
     stage: progress.stage,
@@ -214,13 +250,17 @@ export function projectILView(raw: unknown, input: ILProjectionInput = {}): ILVi
       youAre: p.scenario.youAre,
     },
     complete: {
-      // Stage A's clip is released only during Stage A.
-      audioUrl: progress.stage === "A" ? audioFor(p.complete.seg, audio) : null,
+      // Legacy dictation: the clip is released only during Stage A (it IS the answer). RR-419 sentences: replayable in A and B.
+      audioUrl:
+        progress.stage === "A" || (v2 && progress.stage === "B") ? audioFor(c.seg, audio) : null,
+      mode: v2 ? "sentences" : "dictation",
       text,
+      sentences,
       filled,
       locked: progress.stage !== "A",
     },
     current,
+    history,
   };
 }
 

@@ -27,9 +27,11 @@
     "gate:speaking-metered": "tsx scripts/gates/all.mts --only=speaking-metered",
     "gate:speaking-leak": "tsx scripts/gates/all.mts --only=speaking-leak",
     "gate:read-aloud-content": "tsx scripts/gates/all.mts --only=read-aloud-content",
+    "gate:public-honesty": "node scripts/gates/public-honesty.mjs",
     "gate:runtime": "tsx scripts/gates/runtime-probe.mts",
     "gate:fixtures": "tsx scripts/gates/fixtures/make.mts",
-    "audio:render": "tsx --env-file=.env.local scripts/generate-det-audio.mts",
+    "audio:render": "tsx scripts/rr419/jobs.ts && python -I scripts/rr419/render_audio.py scripts/rr419/_work/jobs.json",
+    "audio:listen-check": "python -I scripts/rr419/transcribe.py scripts/rr419/_work/jobs.json && tsx scripts/rr419/listen-check.mts",
     "postinstall": "prisma generate",
     "seed:read-select": "tsx scripts/seed/read-and-select.ts",
     "seed:listen": "tsx scripts/seed/listen-and-type.ts",
@@ -54,6 +56,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "@smnasiruz016-blip/almi-data": "^0.5.0",
     "@vercel/blob": "^2.8.0",
@@ -64,6 +68,7 @@
     "react-dom": "19.2.4",
     "resend": "^6.12.3",
     "stripe": "^22.1.0",
+    "ws": "^8.23.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -72,6 +77,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "an-array-of-english-words": "^2.0.0",
     "most-common-words-by-language": "^3.0.14",
     "tailwindcss": "^4",

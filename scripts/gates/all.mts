@@ -32,6 +32,18 @@ import speakingMetered from "./speaking-metered.mjs";
 import speakingLeak from "./speaking-leak.mjs";
 import speakingPrompts from "./speaking-prompts.mjs";
 import readAloudContent from "./read-aloud-content.mjs";
+import { checkPublicHonesty } from "./public-honesty.mjs";
+import { defineGate } from "./_bank.mjs";
+import rr419Content from "./rr419-content.mjs";
+
+// RR-419 · the public-honesty gate is pure node (CI also runs it on its own); here it joins the one gate run.
+const publicHonesty = defineGate("public-honesty", async () => {
+  const { fails, lines } = checkPublicHonesty();
+  return {
+    findings: fails.map((f: { name: string; items: string[] }) => ({ severity: "FAIL" as const, code: "PUBLIC-HONESTY", message: f.name, items: f.items })),
+    report: lines,
+  };
+});
 
 const GATES: GateDef[] = [
   minItems,
@@ -52,6 +64,8 @@ const GATES: GateDef[] = [
   speakingLeak,
   speakingPrompts,
   readAloudContent,
+  publicHonesty,
+  rr419Content,
 ];
 
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length);

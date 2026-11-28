@@ -1,6 +1,7 @@
-// Full-length mock start page. One item per task type across all four skills,
-// aggregated into the four honest subscore ranges + readiness band. The mock
-// includes AI tasks, so it needs a subscription.
+// Full-length mock start page. One item per task type of the 2026 test (two
+// Interactive Reading passages: one narrative, one expository), aggregated into
+// the four honest subscore ranges + readiness band. Extra practice is never
+// part of it (RR-419 DET-12). The mock includes AI tasks, so it needs a subscription.
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -26,16 +27,17 @@ export default async function MockStartPage() {
       <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">AlmiDET</p>
       <h1 className="text-3xl font-semibold text-almi-ink">Full-length practice</h1>
       <p className="text-base text-almi-text">
-        A full-length practice run across all four skills — Read and Select, Listen and Type, Write
-        About the Photo and Speak About the Photo — in one sitting. The real test is adaptive; this
+        A full-length practice run with one of each task type of the 2026 test, in one sitting —
+        including two Interactive Reading passages, one story and one factual text. Read Aloud and
+        Listen, Then Speak are extra practice and are not included. The real test is adaptive; this
         practice uses fixed task sets so you can rehearse the format end to end.
       </p>
 
       <div className="rounded-2xl border border-almi-bg-peach bg-almi-paper p-5 text-sm text-almi-text">
         <p>
-          At the end you get the four honest subscore ranges — Literacy, Comprehension, Conversation
-          and Production — on the 10–160 scale, plus a readiness band. No single overall number: that
-          is Duolingo&apos;s to calculate, not ours.
+          At the end you get honest ranges for the four subscores — Listening, Speaking, Reading and
+          Writing — on the 10–160 scale, a readiness band, and an overall range worked out with the
+          official rule (the average of the four, rounded up to the next 0 or 5). Never one exact number.
         </p>
       </div>
 

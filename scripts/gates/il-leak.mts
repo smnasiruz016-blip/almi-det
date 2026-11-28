@@ -47,9 +47,9 @@ import { loadIL, IL_TASK_TYPE, collectStrings } from "./_il.mjs";
 
 /** The exact key set the browser may receive, level by level. */
 const ALLOWED = {
-  root: ["stage", "scenario", "complete", "current"],
+  root: ["stage", "scenario", "complete", "current", "history"],
   scenario: ["register", "setting", "speakerName", "youAre"],
-  complete: ["audioUrl", "text", "filled", "locked"],
+  complete: ["audioUrl", "mode", "text", "sentences", "filled", "locked"],
   textChunk: ["kind", "text"],
   blankChunk: ["kind", "id"],
   turn: ["kind", "index", "total", "opener", "audioUrl", "options"],

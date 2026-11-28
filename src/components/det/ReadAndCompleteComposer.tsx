@@ -8,7 +8,7 @@
 // count is deliberate — real DET draws one underscore per missing letter, so the
 // length is part of the stimulus. Marking is server-side.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export type ClientToken =
@@ -19,16 +19,37 @@ export function ReadAndCompleteComposer({
   attemptId,
   prompt,
   passage,
+  seconds,
 }: {
   attemptId: string;
   prompt: string;
   passage: ClientToken[];
+  /** RR-419: the official time (Read and Complete 3 minutes, Fill in the Blanks 20 seconds). What is typed when it runs out is sent. */
+  seconds?: number;
 }) {
   const router = useRouter();
   const [filled, setFilled] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startedAt = useState(() => Date.now())[0];
+  const [left, setLeft] = useState(seconds ?? 0);
+  const sent = useRef(false);
+  const filledRef = useRef(filled);
+  filledRef.current = filled;
+
+  useEffect(() => {
+    if (!seconds) return;
+    const t = setInterval(() => {
+      const s = Math.max(0, seconds - Math.floor((Date.now() - startedAt) / 1000));
+      setLeft(s);
+      if (s <= 0) {
+        clearInterval(t);
+        void submit();
+      }
+    }, 250);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clock per attempt
+  }, [seconds, startedAt]);
 
   const blanks = passage.filter((t): t is Extract<ClientToken, { kind: "blank" }> => t.kind === "blank");
   const answered = blanks.filter((b) => (filled[b.id] ?? "").trim().length > 0).length;
@@ -41,6 +62,9 @@ export function ReadAndCompleteComposer({
   }
 
   async function submit() {
+    if (sent.current) return;
+    sent.current = true;
+    const filled = filledRef.current;
     setSubmitting(true);
     setError(null);
     try {
@@ -57,18 +81,27 @@ export function ReadAndCompleteComposer({
       if (!res.ok || !data.ok) {
         setError(data.error ?? "Something went wrong. Try again.");
         setSubmitting(false);
+        sent.current = false;
         return;
       }
       router.refresh();
     } catch {
       setError("Network error. Try again.");
       setSubmitting(false);
+      sent.current = false;
     }
   }
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-almi-text">{prompt}</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm text-almi-text">{prompt}</p>
+        {seconds ? (
+          <span className="shrink-0 text-xs font-semibold text-almi-text-muted" aria-live="polite">
+            {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} left
+          </span>
+        ) : null}
+      </div>
 
       <div className="rounded-2xl border border-almi-bg-peach bg-almi-paper p-6">
         <p className="text-lg leading-loose text-almi-ink">

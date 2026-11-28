@@ -17,7 +17,7 @@
 // about to be scored on speech deserves to know up front that the score comes
 // from a transcript and says nothing about their accent.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMicRecorder } from "@/components/det/useMicRecorder";
 
@@ -30,7 +30,27 @@ export type SpokenView = {
   speakSeconds: number;
   transcriptNote: string;
   practiceNote?: string;
+  /** RR-419 (DET-08): Read, Then Speak's points to cover. */
+  bullets?: string[];
+  /** RR-419: official planning time (Read, Then Speak 20 s, Speaking Sample 30 s). */
+  prepSeconds?: number;
 };
+
+/** The planning-time countdown. Recording may start at any moment; when planning time is over the learner is told to begin. */
+function PrepClock({ seconds, started }: { seconds: number; started: boolean }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    if (started) return;
+    const t = setInterval(() => setLeft((s) => (s <= 1 ? (clearInterval(t), 0) : s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [started]);
+  if (started) return null;
+  return (
+    <p className="mt-3 text-xs font-semibold text-almi-accent-deep" aria-live="polite">
+      {left > 0 ? `Planning time: ${left} s. Start recording whenever you are ready.` : "Planning time is over: start recording now."}
+    </p>
+  );
+}
 
 export function SpokenResponseComposer({
   attemptId,
@@ -111,7 +131,20 @@ export function SpokenResponseComposer({
         )}
 
         {view.prompt ? (
-          <p className="text-lg leading-relaxed text-almi-ink">{view.prompt}</p>
+          <>
+            <p className="text-lg leading-relaxed text-almi-ink">{view.prompt}</p>
+            {view.bullets && view.bullets.length > 0 && (
+              <ul className="mt-3 space-y-1 text-sm text-almi-text" aria-label="Points to cover">
+                {view.bullets.map((b) => (
+                  <li key={b} className="flex gap-2">
+                    <span aria-hidden className="text-almi-accent-deep">•</span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {view.prepSeconds ? <PrepClock seconds={view.prepSeconds} started={mic.state !== "idle"} /> : null}
+          </>
         ) : hasClip ? (
           <>
             <audio

@@ -3,6 +3,7 @@ import { Inter, Allura } from "next/font/google";
 import "./globals.css";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { GlobalFooter } from "@/components/GlobalFooter";
+import { MobileStartBar } from "@/components/MobileStartBar";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const allura = Allura({ variable: "--font-allura", subsets: ["latin"], weight: "400", display: "swap" });
@@ -16,13 +17,13 @@ export const metadata: Metadata = {
     template: "%s · AlmiDET",
   },
   description:
-    "Practise the Duolingo English Test on the real 10–160 scale, with honest AI feedback and subscore estimates shown as ranges, not inflated numbers. Original material, never copied from Duolingo. Part of the AlmiWorld family.",
+    "Practice the Duolingo English Test on the real 10–160 scale, with honest AI feedback and Listening, Speaking, Reading and Writing estimates shown as ranges, not inflated numbers. Original material, never copied from Duolingo. Part of the AlmiWorld family.",
   applicationName: "AlmiDET",
   authors: [{ name: "AlmiWorld" }],
   keywords: ["Duolingo English Test", "DET", "DET practice", "DET preparation", "Duolingo test score", "DET writing", "DET speaking", "AlmiDET", "AlmiWorld"],
   openGraph: {
     title: "AlmiDET — honest Duolingo English Test practice",
-    description: "Original practice tasks on the real 10–160 scale, with honest AI feedback and subscore ranges, not inflated numbers.",
+    description: "Original practice tasks on the real 10–160 scale, with honest AI feedback and Listening, Speaking, Reading and Writing ranges, not inflated numbers.",
     url: SITE_URL,
     siteName: "AlmiDET",
     type: "website",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <GlobalHeader />
         <div className="flex flex-1 flex-col">{children}</div>
         <GlobalFooter />
+        <MobileStartBar />
       </body>
     </html>
   );

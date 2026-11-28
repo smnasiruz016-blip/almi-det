@@ -11,7 +11,7 @@ import { DetComposer } from "@/components/det/composer-map";
 import { DetResult } from "@/components/det/DetResult";
 import { DetSessionResult } from "@/components/det/DetSessionResult";
 import { toClientPayload, needsAudioContext } from "@/lib/det/client-payload";
-import { prisma } from "@/lib/prisma";
+import { loadAudio } from "@/lib/det/projection-context";
 
 export default async function SessionPage({
   params,
@@ -41,14 +41,10 @@ export default async function SessionPage({
   // A task that projects audio is also a task that projects it PER STAGE:
   // toClientPayload is handed the stored response so the projection can release
   // the current stage only. See src/lib/det/il-stages.ts.
-  const audio: Record<number, string> = {};
-  if (needsAudioContext(current.taskType)) {
-    const rows = await prisma.detItemAudio.findMany({
-      where: { itemId: current.itemId },
-      select: { seg: true, audioUrl: true },
-    });
-    for (const r of rows) if (r.audioUrl) audio[r.seg] = r.audioUrl;
-  }
+  // RR-419: the same loader the stage route uses, so a reload and a step response agree.
+  const audio = needsAudioContext(current.taskType) ? await loadAudio(current.taskType, current.itemId) : {};
+  // eslint-disable-next-line react-hooks/purity -- the server's clock for a timed step (Read and Select, Interactive Reading)
+  const now = Date.now();
 
   if (current.status === "SCORED") {
     async function advance() {
@@ -97,6 +93,7 @@ export default async function SessionPage({
         payload={toClientPayload(current.taskType, current.item.payload, {
           audio,
           stored: current.response,
+          now,
         })}
       />
     </div>

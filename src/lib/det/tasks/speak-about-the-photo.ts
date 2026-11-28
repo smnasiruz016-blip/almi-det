@@ -14,6 +14,8 @@ import type {
   SpeakAboutPhotoResponse,
 } from "@/lib/det/types";
 
+import { RATER_CRITERIA_LINES } from "@/lib/det/criteria";
+
 const TRAIT = z.enum(["strong", "adequate", "limited"]);
 
 export const speakAboutPhotoPayloadSchema = z.object({
@@ -27,10 +29,13 @@ export const speakAboutPhotoResponseSchema = z.object({
   transcript: z.string(),
 });
 
+// RR-419 (DET-10): the official speaking criteria (src/lib/det/criteria.ts). Pronunciation is never asked for.
 const feedbackSchema = z.object({
-  contentRelevance: TRAIT, // does the speech actually describe the scene / address the task
-  fluencyOnTopic: TRAIT, // coherence and flow OF THE WORDS (not pronunciation)
-  rangeAndAccuracy: TRAIT, // grammar + vocabulary
+  content: TRAIT,
+  discourseCoherence: TRAIT,
+  fluency: TRAIT,
+  grammar: TRAIT,
+  lexis: TRAIT,
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
   overallComment: z.string(),
@@ -50,7 +55,7 @@ const POINTS_MAX = 12;
 
 const SYSTEM = `You are an honest speaking coach for AlmiDET, a Duolingo English Test (DET) practice tool.
 
-You rate a "Speak About the Photo" practice answer from a TRANSCRIPT of what the speaker said. Rules:
+You rate a "Speak About the Photo" practice answer from a TRANSCRIPT of what the speaker said, against the official DET speaking criteria: content, discourse coherence, fluency, grammar and lexis (pronunciation is NOT rated here). Rules:
 - You only see a transcript — NOT the audio. Never judge pronunciation, accent, or voice. Estimate fluency only from the coherence and flow of the words.
 - All content here is original to AlmiDET. Never reference or reproduce real Duolingo test material.
 - This is a PRACTICE ESTIMATE, not an official DET result. Never state a DET score or number, and never promise a score.
@@ -59,9 +64,11 @@ You rate a "Speak About the Photo" practice answer from a TRANSCRIPT of what the
 
 Return ONLY a JSON object, no prose around it, with exactly these keys:
 {
-  "contentRelevance": "strong" | "adequate" | "limited",
-  "fluencyOnTopic": "strong" | "adequate" | "limited",
-  "rangeAndAccuracy": "strong" | "adequate" | "limited",
+  ${RATER_CRITERIA_LINES.content}
+  ${RATER_CRITERIA_LINES.discourseCoherence}
+  ${RATER_CRITERIA_LINES.fluency}
+  ${RATER_CRITERIA_LINES.grammar}
+  ${RATER_CRITERIA_LINES.lexis}
   "strengths": string[],        // 1-3 short, specific
   "improvements": string[],     // 1-3 short, specific, actionable
   "overallComment": string      // one or two honest sentences
@@ -148,10 +155,12 @@ Rate it per the rules and return the JSON object.`;
   });
 
   let fraction =
-    (LEVEL_VALUE[feedback.contentRelevance] +
-      LEVEL_VALUE[feedback.fluencyOnTopic] +
-      LEVEL_VALUE[feedback.rangeAndAccuracy]) /
-    3;
+    (LEVEL_VALUE[feedback.content] +
+      LEVEL_VALUE[feedback.discourseCoherence] +
+      LEVEL_VALUE[feedback.fluency] +
+      LEVEL_VALUE[feedback.grammar] +
+      LEVEL_VALUE[feedback.lexis]) /
+    5;
   // A very short answer is a real limitation regardless of the trait read.
   if (wordCount < 15) fraction *= 0.5;
 

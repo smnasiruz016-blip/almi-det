@@ -133,6 +133,8 @@ export function InteractiveListeningComposer({
         onSubmit={() => advance({ kind: "complete", filled })}
       />
 
+      {view.history.length > 0 && <ConversationSoFar history={view.history} youAre={view.scenario.youAre} speaker={view.scenario.speakerName} />}
+
       {view.current?.kind === "turn" && (
         <TurnStage
           key={view.current.index}
@@ -186,9 +188,13 @@ function TranscriptStage({
     );
   }
 
+  const sentencesMode = view.complete.mode === "sentences";
+  // RR-419: in the sentences shape the situation can be replayed during Listen and Respond too (the server releases the clip in A and B)
+  const showPlayer = sentencesMode ? Boolean(view.complete.audioUrl) || !locked : !locked;
+
   return (
     <div className={CARD}>
-      {!locked && (
+      {showPlayer && (
         <>
           {view.complete.audioUrl ? (
             <>
@@ -204,17 +210,16 @@ function TranscriptStage({
                   onClick={play}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-almi-accent px-6 py-3 text-base font-semibold text-almi-ink hover:bg-almi-accent-deep"
                 >
-                  <span aria-hidden>▶</span> {plays === 0 ? "Play the message" : "Play again"}
+                  <span aria-hidden>▶</span> {plays === 0 ? (sentencesMode ? "Play the situation" : "Play the message") : "Play again"}
                 </button>
                 <span className="text-sm text-almi-text-muted">
-                  You can replay this part as often as you like.
+                  {sentencesMode ? "You can replay the situation at any time, as often as you like." : "You can replay this part as often as you like."}
                 </span>
               </div>
             </>
           ) : (
             <p className="mb-4 text-sm text-almi-coral-deep">
-              The audio for this message has not been recorded yet. You can still read the
-              transcript and fill the gaps.
+              The audio for this situation is not ready yet.
             </p>
           )}
           {audioError && (
@@ -225,7 +230,31 @@ function TranscriptStage({
         </>
       )}
 
-      <p className="text-base leading-loose text-almi-ink">
+      {sentencesMode && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-almi-ink">Complete each sentence about the situation. The idea counts, not the spelling: write just enough to answer.</p>
+          {view.complete.sentences.map((s, i) => (
+            <p key={s.id} className="text-base leading-loose text-almi-ink">
+              <span className="mr-2 text-xs font-bold text-almi-text-muted">{i + 1}.</span>
+              {s.before}
+              <input
+                type="text"
+                aria-label={`Sentence ${i + 1}, missing part`}
+                value={filled[s.id] ?? ""}
+                readOnly={locked}
+                disabled={locked}
+                onChange={(e) => setFilled({ ...filled, [s.id]: e.target.value })}
+                className={`mx-1 inline-block w-44 max-w-full rounded-md border-b-2 px-2 py-1 text-center text-sm ${
+                  locked ? "border-almi-ink/20 bg-almi-bg-peach/40 font-medium text-almi-ink" : "border-almi-accent bg-almi-paper text-almi-ink focus:border-almi-coral focus:outline-none"
+                }`}
+              />
+              {s.after}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <p className={`text-base leading-loose text-almi-ink ${sentencesMode ? "hidden" : ""}`}>
         {view.complete.text.map((c, i) =>
           c.kind === "text" ? (
             <span key={i}>{c.text}</span>
@@ -251,13 +280,13 @@ function TranscriptStage({
 
       {locked ? (
         <p className="mt-4 text-xs text-almi-text-muted">
-          <span aria-hidden>🔒</span> Part 1 is submitted and can no longer be changed. The
-          transcript stays here so you can follow the conversation.
+          <span aria-hidden>🔒</span> Part 1 is submitted and can no longer be changed.
+          {sentencesMode ? " Your sentences stay here so you can follow the conversation." : " The transcript stays here so you can follow the conversation."}
         </p>
       ) : (
         <div className="mt-5 flex items-center justify-between gap-4">
           <p className="text-xs text-almi-text-muted">
-            {typedCount} of {blankCount} gaps filled · you cannot change these once you continue
+            {typedCount} of {sentencesMode ? view.complete.sentences.length : blankCount} {sentencesMode ? "sentences" : "gaps"} filled · you cannot change these once you continue
           </p>
           <button
             type="button"
@@ -374,6 +403,44 @@ function TurnStage({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------ the conversation ----
+//
+// RR-419: after each answered line, the right reply is shown (with a tick or a cross for the taker's own choice) and spoken once in the
+// taker's-side voice, so the conversation is heard in two voices. Only answered turns are here; nothing ahead of the taker is.
+
+function ConversationSoFar({ history, youAre, speaker }: { history: ILView["history"]; youAre: string; speaker: string }) {
+  const lastRef = useRef<HTMLAudioElement | null>(null);
+  const playedFor = useRef(-1);
+  const last = history[history.length - 1];
+  useEffect(() => {
+    if (!last?.replyAudioUrl || playedFor.current === last.index) return;
+    playedFor.current = last.index;
+    lastRef.current?.play().catch(() => {});
+  }, [last]);
+  return (
+    <div className={CARD}>
+      <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">The conversation so far</p>
+      <ol className="mt-3 space-y-3 text-sm">
+        {history.map((h) => (
+          <li key={h.index} className="space-y-1">
+            {h.heard && (
+              <p className="text-almi-text">
+                <span className="font-semibold text-almi-ink">{speaker}:</span> {h.heard}
+              </p>
+            )}
+            <p className={h.wasRight ? "text-almi-ink" : "text-almi-ink"}>
+              <span aria-hidden className={h.wasRight ? "text-almi-teal" : "text-almi-coral-deep"}>{h.wasRight ? "✓ " : "✗ "}</span>
+              <span className="font-semibold">{youAre}:</span> {h.reply}
+              {!h.wasRight && <span className="ml-1 text-xs text-almi-text-muted">(the right reply)</span>}
+            </p>
+          </li>
+        ))}
+      </ol>
+      {last?.replyAudioUrl && <audio ref={lastRef} src={last.replyAudioUrl} preload="auto" />}
     </div>
   );
 }

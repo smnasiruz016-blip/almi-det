@@ -40,26 +40,31 @@ import {
   type SpokenView,
 } from "@/components/det/SpokenResponseComposer";
 import { speakingTaskFor } from "@/lib/det/speaking-tasks";
+import type { RasView } from "@/components/det/ReadAndSelectComposer";
+import { InteractiveReadingV2Composer, type IRV2View } from "@/components/det/InteractiveReadingV2Composer";
 
 type Args = { attemptId: string; prompt: string; title: string; payload: unknown };
 
 const RENDERERS: Partial<Record<DetTaskType, (a: Args) => ReactNode>> = {
-  READ_AND_SELECT: ({ attemptId, prompt, payload }) => {
-    const p = payload as { words: { id: string; text: string }[] };
-    return <ReadAndSelectComposer attemptId={attemptId} prompt={prompt} words={p.words} />;
-  },
+  // RR-419: a STAGE VIEW (one word at a time), not the item.
+  READ_AND_SELECT: ({ attemptId, prompt, payload }) => (
+    <ReadAndSelectComposer attemptId={attemptId} prompt={prompt} view={payload as RasView} />
+  ),
   // Same payload shape, same renderer. Fill in the Blanks is READ_AND_COMPLETE
   // at sentence scope; the difference is a content rule the gate enforces, not a
-  // different interaction.
+  // different interaction. RR-419: official times, 3 minutes and 20 seconds.
   READ_AND_COMPLETE: ({ attemptId, prompt, payload }) => {
     const p = payload as { passage: ClientToken[] };
-    return <ReadAndCompleteComposer attemptId={attemptId} prompt={prompt} passage={p.passage} />;
+    return <ReadAndCompleteComposer attemptId={attemptId} prompt={prompt} passage={p.passage} seconds={180} />;
   },
   FILL_IN_THE_BLANKS: ({ attemptId, prompt, payload }) => {
     const p = payload as { passage: ClientToken[] };
-    return <ReadAndCompleteComposer attemptId={attemptId} prompt={prompt} passage={p.passage} />;
+    return <ReadAndCompleteComposer attemptId={attemptId} prompt={prompt} passage={p.passage} seconds={20} />;
   },
   INTERACTIVE_READING: ({ attemptId, prompt, payload }) => {
+    if ((payload as { v?: number }).v === 2) {
+      return <InteractiveReadingV2Composer attemptId={attemptId} prompt={prompt} view={payload as IRV2View} />;
+    }
     const p = payload as { passage: { spans: ClientSpan[] }; questions: ClientQuestion[] };
     return (
       <InteractiveReadingComposer

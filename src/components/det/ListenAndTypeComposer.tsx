@@ -4,8 +4,12 @@
 // never reaches the client) a limited number of times; the user types what they
 // hear. Marking is server-side and lenient.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatClock } from "@/components/det/useStagedAttempt";
+
+/** RR-419 · the official time for one sentence (DET Question Guide 2026): 1 minute. What is typed when it runs out is sent. */
+const SECONDS = 60;
 
 const MAX_PLAYS = 3;
 
@@ -24,6 +28,23 @@ export function ListenAndTypeComposer({
   const [error, setError] = useState<string | null>(null);
   const [audioError, setAudioError] = useState(false);
   const startedAt = useState(() => Date.now())[0];
+  const [left, setLeft] = useState(SECONDS);
+  const sent = useRef(false);
+  const typedRef = useRef("");
+  typedRef.current = typed;
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = Math.max(0, SECONDS - Math.floor((Date.now() - startedAt) / 1000));
+      setLeft(s);
+      if (s <= 0) {
+        clearInterval(t);
+        void submit();
+      }
+    }, 500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clock per attempt
+  }, [startedAt]);
 
   function play() {
     if (plays >= MAX_PLAYS) return;
@@ -37,6 +58,9 @@ export function ListenAndTypeComposer({
   }
 
   async function submit() {
+    if (sent.current) return;
+    sent.current = true;
+    const typed = typedRef.current;
     setSubmitting(true);
     setError(null);
     try {
@@ -53,18 +77,26 @@ export function ListenAndTypeComposer({
       if (!res.ok || !data.ok) {
         setError(data.error ?? "Something went wrong. Try again.");
         setSubmitting(false);
+        sent.current = false;
         return;
       }
       router.refresh();
     } catch {
       setError("Network error. Try again.");
       setSubmitting(false);
+      sent.current = false;
     }
   }
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-almi-text">{prompt}</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm text-almi-text">{prompt}</p>
+        <span className="shrink-0 text-xs font-semibold text-almi-text-muted" aria-live="polite">{formatClock(left)} left</span>
+      </div>
+      <p className="rounded-lg border border-almi-bg-peach bg-almi-bg-peach/40 px-3 py-2 text-xs text-almi-text">
+        Spelling and punctuation count: the closer your sentence is to the one you heard, the higher the score.
+      </p>
 
       <audio
         ref={audioRef}

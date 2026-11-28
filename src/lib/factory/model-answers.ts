@@ -4,12 +4,20 @@
  *
  * Only a READY item is ever returned: an image-pending or audio-pending item is hidden (it is not in the bank either), so a learner
  * never meets a task, or its model answers, without the image or audio it needs.
+ *
+ * RR-419 (DET-01): answers for a LIVE item are matched by that item's id (liveItemId), so they cannot drift to another item that shares
+ * a title. Items without a live id (Pack 1, seeded by the factory) are matched by task type and title, as before.
  */
 import data from "@/content/factory/det-model-answers.json";
 import type { ModelData, ModelItem } from "./import";
 
 export const MODEL_DATA = data as unknown as ModelData;
 
-export function modelAnswersFor(taskType: string, title: string): ModelItem | null {
-  return MODEL_DATA.items.find((i) => i.status === "ready" && i.taskType === taskType && i.title === title) ?? null;
+export function modelAnswersFor(taskType: string, title: string, itemId?: string): ModelItem | null {
+  const ready = MODEL_DATA.items.filter((i) => i.status === "ready");
+  if (itemId) {
+    const byId = ready.find((i) => i.liveItemId === itemId);
+    if (byId) return byId.taskType === taskType ? byId : null;
+  }
+  return ready.find((i) => !i.liveItemId && i.taskType === taskType && i.title === title) ?? null;
 }

@@ -4,7 +4,7 @@
 // rail (the main content gets md:ml-60). Mobile: collapsed to a hamburger
 // that opens a slide-in drawer with a backdrop; body scroll locks while open.
 //
-// "Choose a Test" is the user-facing label for /practice (the URL is
+// "Dashboard" (RR-419; was "Choose a Test") is the user-facing label for /practice (the URL is
 // unchanged). The Admin item only renders for ADMIN_EMAILS users. Active
 // highlighting is computed centrally so the two /account links (My Progress
 // + Account) don't both light up.
@@ -19,7 +19,7 @@ type Item = { key: string; href: string; icon: string; label: string; match: str
 function buildItems(isAdmin: boolean): Item[] {
   const items: Item[] = [
     { key: "home", href: "/", icon: "🏠", label: "Home", match: "/" },
-    { key: "practice", href: "/practice", icon: "✏️", label: "Choose a Test", match: "/practice" },
+    { key: "practice", href: "/practice", icon: "✏️", label: "Dashboard", match: "/practice" },
     { key: "progress", href: "/account", icon: "📊", label: "My Progress", match: "/account" },
     { key: "account", href: "/account", icon: "👤", label: "Account", match: "/account" },
   ];

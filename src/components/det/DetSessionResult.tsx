@@ -1,6 +1,7 @@
 // Session aggregate result. Combines every scored step into the four honest
-// subscore ranges + a readiness band (no fabricated overall), then lists each
-// step's review. Used for both adaptive sets and the full mock.
+// subscore ranges (Listening, Speaking, Reading, Writing) + a readiness band, and
+// the overall practice range when all four have evidence (RR-419), then lists
+// each step's review. Used for both adaptive sets and the full mock.
 
 import Link from "next/link";
 import type { DetAttempt, DetItem, DetSession } from "@prisma/client";
@@ -20,7 +21,7 @@ export function DetSessionResult({
   attempts: AttemptWithItem[];
 }) {
   const scored = attempts.filter((a) => a.status === "SCORED");
-  const { estimate, provisional } = aggregateSession(scored);
+  const { estimate, overall } = aggregateSession(scored);
   const readiness = overallReadiness(estimate);
   const isMock = session.mode === "MOCK";
 
@@ -43,7 +44,7 @@ export function DetSessionResult({
           Subscore estimates (10–160 scale)
         </h2>
         <div className="mt-3">
-          <SubscoreRanges estimate={estimate} provisional={provisional} />
+          <SubscoreRanges estimate={estimate} overall={overall} />
         </div>
       </section>
 
@@ -75,7 +76,7 @@ export function DetSessionResult({
         href="/practice"
         className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-almi-coral px-6 py-3 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep"
       >
-        Back to practice →
+        Back to your dashboard →
       </Link>
     </div>
   );

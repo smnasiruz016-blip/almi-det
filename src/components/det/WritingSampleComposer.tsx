@@ -7,12 +7,11 @@
 // start and only the textarea is disabled. Making the prep a server-enforced
 // stage would add a round trip and protect nothing.
 //
-// THE PRACTICE NOTE IS NOT DECORATION. In the official DET this sample is sent
-// to institutions UNSCORED. We rate it because this is a practice tool and
-// feedback is the point — but letting someone believe the real test scores it
-// would be a lie about the exam. The sentence arrives in the PROJECTED PAYLOAD
-// rather than being hardcoded here, so a redesign of this file cannot quietly
-// drop it and gate:writing-leak can check it is there.
+// THE PRACTICE NOTE IS NOT DECORATION. RR-419 (DET-15): in the 2026 DET this
+// sample is scored for Writing and shared with schools, and the note says so.
+// The sentence arrives in the PROJECTED PAYLOAD rather than being hardcoded
+// here, so a redesign of this file cannot quietly drop it and
+// gate:writing-leak can check it is there.
 
 import { useEffect, useRef, useState } from "react";
 import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt";
@@ -91,7 +90,7 @@ export function WritingSampleComposer({
         <p className="mt-2 text-xs text-almi-text-muted">
           {phase === "prep"
             ? "Reading time — writing opens when the timer reaches zero."
-            : `Write ${view.targetWords} words.`}
+            : "Write about the question in full, clear sentences."}
         </p>
 
         <textarea
@@ -105,7 +104,7 @@ export function WritingSampleComposer({
 
         <div className="mt-4 flex items-center justify-between gap-4">
           <p className="text-xs text-almi-text-muted">
-            {words} word{words === 1 ? "" : "s"} · target {view.targetWords} · submits
+            {words} word{words === 1 ? "" : "s"} · submits
             automatically when the time runs out
           </p>
           <button

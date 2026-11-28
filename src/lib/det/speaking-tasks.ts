@@ -25,6 +25,7 @@ import { evaluateSpokenResponse } from "@/lib/det/tasks/speaking-rater";
 import {
   interactiveSpeakingPayloadSchema,
   isTranscripts,
+  isTopicLabel,
 } from "@/lib/det/tasks/interactive-speaking";
 import { readStoredAnswers } from "@/lib/det/staged";
 
@@ -98,7 +99,7 @@ export const SPEAKING_TASKS: Partial<Record<DetTaskType, SpeakingTask>> = {
         feature: "speaking-sample.evaluate",
         reference: p.rubric.reference,
         task: p.prompt,
-        context: `TYPE: Speaking Sample (${p.category}) — up to 3 minutes. In the official DET this sample is sent to institutions UNSCORED; this rating is practice feedback only.`,
+        context: `TYPE: Speaking Sample (${p.category}) — 30 seconds to prepare, up to 3 minutes to speak. In the official DET this sample is scored with the speaking criteria and a video of it is sent to the schools the test-taker chooses; this rating is AlmiDET practice feedback only.`,
         transcript,
         userId,
       });
@@ -132,7 +133,7 @@ export const SPEAKING_TASKS: Partial<Record<DetTaskType, SpeakingTask>> = {
       const s = await evaluateSpokenResponse({
         feature: "interactive-speaking.evaluate",
         reference: p.rubric.reference,
-        task: `A ${p.turns.length}-question spoken interview on "${p.topic}" (${p.register} register). Judge the whole exchange, not one answer.`,
+        task: `A ${turns.length}-question spoken interview on ${isTopicLabel(p)} (${p.register} register). Judge the whole exchange, not one answer.`,
         context:
           "TYPE: Interactive Speaking — the candidate HEARD each question and never saw it written, " +
           "and answered them one at a time without knowing what came next. Judge how the exchange is " +

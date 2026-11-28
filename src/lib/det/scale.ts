@@ -3,8 +3,9 @@
 // DET reports scores from 10 to 160 in increments of 5 (verified 2026-06-24).
 // AlmiDET turns practice performance into an HONEST per-skill estimate RANGE on
 // this scale — deliberately wide, because a practice task is not a calibrated
-// adaptive test. We never output a single precise number, and we never compute
-// an "overall" (DET's overall is a proprietary adaptive estimate).
+// adaptive test. We never output a single precise number. The overall follows
+// the official rule (average of the four subscores, rounded up to the next 0 or
+// 5) and is applied to each END of the subscore ranges, so it is a range too.
 //
 // The performance→range buckets below are a documented practice heuristic, not
 // DET's scoring algorithm. They are intentionally conservative and overlapping.
@@ -19,6 +20,18 @@ export const DET_STEP = 5;
 export function snapToScale(n: number): number {
   const clamped = Math.min(DET_MAX, Math.max(DET_MIN, n));
   return Math.round(clamped / DET_STEP) * DET_STEP;
+}
+
+/**
+ * The official overall rule (DET Question Guide 2026, "How Your Score Works"):
+ * the average of the four subscores; an average that falls between two scores
+ * is rounded UP to the next score ending in 0 or 5. Needs exactly four values.
+ */
+export function overallFromSubscores(four: readonly number[]): number {
+  if (four.length !== 4) throw new Error(`the overall needs 4 subscores, got ${four.length}`);
+  const avg = four.reduce((s, n) => s + n, 0) / 4;
+  const up = Math.ceil(avg / DET_STEP - 1e-9) * DET_STEP;
+  return Math.min(DET_MAX, Math.max(DET_MIN, up));
 }
 
 export function snapRange(lo: number, hi: number): Range {

@@ -68,6 +68,8 @@ import {
 } from "@/lib/det/tasks/spoken-rubric";
 import { SPEAKING_TRANSCRIPT_NOTE } from "@/lib/det/tasks/speaking-rater";
 import { projectISView } from "@/lib/det/tasks/interactive-speaking";
+import { projectRasView } from "@/lib/det/tasks/read-and-select-run";
+import { isIRv2, projectIRView } from "@/lib/det/tasks/interactive-reading-v2";
 
 export type ClientPayload = Record<string, unknown>;
 
@@ -84,7 +86,7 @@ export type ClientPayload = Record<string, unknown>;
  * has got. Only Interactive Listening reads it, and only to decide which stage
  * to release; it is the taker's own recorded answers, never a key.
  */
-export type ProjectionContext = { audio?: Record<number, string>; stored?: unknown };
+export type ProjectionContext = { audio?: Record<number, string>; stored?: unknown; now?: number };
 
 /** Task types whose projection needs DetItemAudio rows. The render seam checks
  *  this before spending a query, so the types with no projected audio do not pay
@@ -133,12 +135,9 @@ const projectInteractiveListening: Projector = (raw, ctx) =>
   projectILView(raw, { audio: ctx.audio, stored: ctx.stored }) as unknown as ClientPayload;
 
 const PROJECTORS: Record<DetTaskType, Projector> = {
-  READ_AND_SELECT: (p) => ({
-    words: ((p.words as { id: string; text: string }[] | undefined) ?? []).map((w) => ({
-      id: w.id,
-      text: w.text,
-    })),
-  }),
+  // RR-419 (DET-02): ONE word at a time from the server-side pool. The view is the current word's TEXT and the clock — never `real`,
+  // never another word. The item's own payload is not projected at all (its words are part of the pool).
+  READ_AND_SELECT: (_p, ctx) => projectRasView(ctx.stored, ctx.now) as unknown as ClientPayload,
 
   READ_AND_COMPLETE: projectCloze,
   FILL_IN_THE_BLANKS: projectCloze,
@@ -149,7 +148,9 @@ const PROJECTORS: Record<DetTaskType, Projector> = {
   // correctSpanId. The key is an ID, so it is short: gate:leak checks the
   // projected objects FIELD BY FIELD rather than scanning the wire for a
   // substring, which a two-character id would trip on immediately.
-  INTERACTIVE_READING: (p) => {
+  INTERACTIVE_READING: (p, ctx) => {
+    // RR-419 (DET-09): the six-question set is STAGED; only the current question's text exists on the wire.
+    if (isIRv2(p)) return projectIRView(p, ctx.stored, ctx.now) as unknown as ClientPayload;
     const passage = (p.passage as { spans?: Record<string, unknown>[] } | undefined) ?? {};
     return {
       passage: {

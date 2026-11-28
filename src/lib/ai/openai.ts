@@ -1,10 +1,9 @@
-// OpenAI helpers via fetch (no SDK dependency): on-demand TTS for Listen and
-// Type prompt audio, and Whisper transcription for Speak About the Photo. Both
-// record cost to the AICostLedger.
+// OpenAI helpers via fetch (no SDK dependency): Whisper transcription for the
+// speaking tasks, recorded in the AICostLedger. RR-419 (DET-11): there is NO
+// text-to-speech here any more; every clip is a pre-rendered free Edge voice.
 
-import { TTS_USD_PER_1K_CHARS } from "@/lib/ai/models";
 import { computeTranscriptionCostCents } from "@/lib/ai/cost";
-import { recordExternalCost, recordTranscriptionCost } from "@/lib/ai/anthropic-client";
+import { recordTranscriptionCost } from "@/lib/ai/anthropic-client";
 
 const OPENAI_BASE = "https://api.openai.com/v1";
 
@@ -14,60 +13,6 @@ function getKey(): string {
     throw new Error("OPENAI_API_KEY missing or invalid — set a real key in Vercel env");
   }
   return k;
-}
-
-/** Generate spoken audio (mp3) from text. Kept server-side so the Listen and
- *  Type sentence never reaches the client. */
-export async function synthesizeSpeech(
-  text: string,
-  userId: string | null,
-): Promise<ArrayBuffer> {
-  let res: Response;
-  try {
-    res = await fetch(`${OPENAI_BASE}/audio/speech`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${getKey()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "tts-1",
-        voice: "alloy",
-        input: text,
-        response_format: "mp3",
-      }),
-    });
-  } catch (err) {
-    await recordExternalCost({
-      userId,
-      feature: "listen-and-type.tts",
-      model: "tts-1",
-      costCents: 0,
-      success: false,
-      errorMessage: err instanceof Error ? err.message : String(err),
-    });
-    throw err;
-  }
-  if (!res.ok) {
-    await recordExternalCost({
-      userId,
-      feature: "listen-and-type.tts",
-      model: "tts-1",
-      costCents: 0,
-      success: false,
-      errorMessage: `TTS HTTP ${res.status}`,
-    });
-    throw new Error(`TTS request failed: ${res.status}`);
-  }
-  const costCents = Math.round((text.length / 1000) * TTS_USD_PER_1K_CHARS["tts-1"] * 10_000);
-  await recordExternalCost({
-    userId,
-    feature: "listen-and-type.tts",
-    model: "tts-1",
-    costCents,
-    success: true,
-  });
-  return res.arrayBuffer();
 }
 
 /** Transcribe a recorded audio clip with Whisper. */
