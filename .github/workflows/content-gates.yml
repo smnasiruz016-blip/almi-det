@@ -61,5 +61,10 @@ jobs:
       - name: factory test (RR-401)
         run: npx tsx scripts/factory/factory.test.mts
 
+      # RR-419: every new task shape and scoring rule (known-right, known-wrong, boundary, malformed), the score model, and the
+      # pinned inputs' md5 (no DB, no network). The local-Postgres write test needs PostgreSQL binaries and runs on the owner's machine.
+      - name: RR-419 tests
+        run: npx tsx scripts/rr419/rr419.test.mts && npx tsx scripts/rr419/score-model.test.mts
+
       - name: Content gates
         run: npm run gate:all

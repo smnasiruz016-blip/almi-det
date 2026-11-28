@@ -115,7 +115,9 @@ export function importPacks(packs: Pack[], lt: Lt, existing: Existing[] = []): I
       if (["WRITING_SAMPLE", "READ_THEN_SPEAK", "SPEAKING_SAMPLE"].includes(it.kind) && !it.prompt.text) reasons.push("prompt missing");
       if ((it.kind === "PHOTO") && !it.imageDescription) reasons.push("image description missing");
       if (it.kind === "CONVERSATION" && it.script.length < 2) reasons.push("script missing");
-      for (const [k, v] of Object.entries(it.prompt)) if (v) check(`prompt ${k}`, v);
+      // RR-419: a LIVE item's prompt is the bank's own text, copied into the pack unchanged (not authored by it, and not changed by the
+      // import), so it is not gated here; only what the pack adds (answers, notes) is.
+      if (!liveTwin) for (const [k, v] of Object.entries(it.prompt)) if (v) check(`prompt ${k}`, v);
       if (it.script.length) check("script", it.script.map((s) => s.line).join("\n"));
 
       const answers: ModelAnswer[] = [];

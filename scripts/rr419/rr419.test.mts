@@ -283,6 +283,24 @@ await t("DET-01 model answers attach to the LIVE item by id (and a same-title it
   assert.equal(modelAnswersFor(live.taskType, live.title, "some-other-id"), null);
 });
 
+await t("DET-01 the imported answers equal beta-g's keyed copy (DET_live_model_answers.json) for all 84 live items", async () => {
+  const { readInput } = await import("./inputs");
+  const keyed = readInput<{ items: Record<string, { taskType: string; title: string; answers: { level: string; text?: string; part1?: string; part2?: string }[] }> }>("DET_live_model_answers.json").items;
+  assert.equal(Object.keys(keyed).length, 84);
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  for (const [id, k] of Object.entries(keyed)) {
+    const m = modelAnswersFor(k.taskType, k.title, id);
+    assert.ok(m && m.liveItemId === id, `${id} ${k.title}: not attached`);
+    for (const a of k.answers) {
+      const got = m!.answers.find((x) => x.level === a.level);
+      assert.ok(got, `${k.title} ${a.level} missing`);
+      const want = a.text ?? [a.part1, a.part2].filter(Boolean).join(" ");
+      const have = got!.parts.length > 1 ? got!.parts.map((x) => x.text).join(" ") : got!.text;
+      assert.equal(norm(have), norm(want), `${k.title} ${a.level} differs`);
+    }
+  }
+});
+
 // ---------------------------------------------------------------- DET-13 ----
 await t("DET-13 IPv4 only in this process: ipv4first, no family auto-select, lookups family 4", async () => {
   ipv4Only();

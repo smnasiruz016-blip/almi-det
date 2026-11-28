@@ -10,10 +10,11 @@ export function textOf(payload: unknown): string {
   return [p.prompt, p.part1?.prompt, p.part2?.prompt].filter((x): x is string => typeof x === "string").join("\n");
 }
 
-export async function existingBank(): Promise<Existing[]> {
+/** `live: false` reads the seed sources only: the bank as it stood when Pack 1 was imported (RR-401), which its proofs replay. */
+export async function existingBank(opts: { live?: boolean } = {}): Promise<Existing[]> {
   process.env.DATABASE_URL ??= "postgresql://factory:factory@localhost:5432/factory";
   process.env.DATABASE_URL_UNPOOLED ??= process.env.DATABASE_URL;
-  const live = readExport().items.map((i) => ({ id: i.id, taskType: i.taskType, title: i.title, text: textOf(i.payload) }));
+  const live = opts.live === false ? [] : readExport().items.map((i) => ({ id: i.id, taskType: i.taskType, title: i.title, text: textOf(i.payload) }));
   const mods = await Promise.all([
     import("../seed/write-about-photo"),
     import("../seed/interactive-writing"),
