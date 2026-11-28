@@ -60,14 +60,14 @@ console.log(`baseline: ${base.length} problem(s)${base.length ? ` (${base.slice(
 {
   const c = clone(readContent());
   c.interactiveReading.new[1].highlight[0].answer = "a sentence that is nowhere in this passage";
-  expect("IR highlight answer not in the text", has(problems(c), /DET-09 .*(appears 0 times|six-question shape)/), !has(problems(), /appears 0 times/));
+  expect("IR highlight answer not in the text", has(problems(c), /DET-09 .*(appears 0 times|official shape \(highlights)/), !has(problems(), /appears 0 times/));
 }
 // 5 · a Listen and Complete item with 2 sentences
 {
   const c = clone(readContent());
   const k = Object.keys(c.interactiveListening.liveListenAndComplete)[0];
   c.interactiveListening.liveListenAndComplete[k] = c.interactiveListening.liveListenAndComplete[k].slice(0, 2);
-  expect("Listen and Complete with 2 sentences", has(problems(c), /DET-06 .*(2 sentences|does not parse)/), !has(problems(), /DET-06/));
+  expect("Listen and Complete with 2 sentences", has(problems(c), /DET-06 .*(2 sentences|does not parse|official shape)/), !has(problems(), /DET-06/));
 }
 // 6 · an Interactive Speaking set with 1 topic
 {

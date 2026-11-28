@@ -292,10 +292,10 @@ await t("DET-01 the imported answers equal beta-g's keyed copy (DET_live_model_a
     const m = modelAnswersFor(k.taskType, k.title, id);
     assert.ok(m && m.liveItemId === id, `${id} ${k.title}: not attached`);
     for (const a of k.answers) {
-      const got = m!.answers.find((x) => x.level === a.level);
+      const got: { parts: { text: string }[]; text: string } | undefined = m!.answers.find((x) => x.level === a.level);
       assert.ok(got, `${k.title} ${a.level} missing`);
       const want = a.text ?? [a.part1, a.part2].filter(Boolean).join(" ");
-      const have = got!.parts.length > 1 ? got!.parts.map((x) => x.text).join(" ") : got!.text;
+      const have: string = got!.parts.length > 1 ? got!.parts.map((x: { text: string }) => x.text).join(" ") : got!.text;
       assert.equal(norm(have), norm(want), `${k.title} ${a.level} differs`);
     }
   }

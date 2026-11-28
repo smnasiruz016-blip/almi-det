@@ -8,6 +8,9 @@
  */
 import { AUDIO_ROOT_URL, voiceFor, type VoiceRole } from "./voices";
 import { hash32 } from "./hash";
+import { interactiveListeningPayloadSchema } from "../det/tasks/interactive-listening";
+import { interactiveSpeakingV2Schema } from "../det/tasks/interactive-speaking";
+import { irV2PayloadSchema } from "../det/tasks/interactive-reading-v2";
 import { audioUnitsForItem } from "../det/audio-units";
 import { WRITING_TRAIT_NAMES, SPEAKING_TRAIT_NAMES } from "../det/criteria";
 import { INSTRUCTIONS, EXTRA_PRACTICE_NOTE } from "./instructions";
@@ -263,6 +266,8 @@ export function buildTarget(content: Content, ex: Export): Target {
       topics: s.topics.map((t) => ({ topic: t.topic, q1: t.q1, q2: t.q2, q3: t.q3, ...(t.q4 ? { q4: t.q4 } : {}) })),
       rubric: { traits: SPEAKING_TRAIT_NAMES, reference: refs.join(" ") },
     };
+    const shape = interactiveSpeakingV2Schema.safeParse(payload);
+    if (!shape.success) throw new Error(`DET-07: "${s.title}" is not a two-topic set (${shape.error.issues.slice(0, 2).map((x) => `${x.path.join(".")} ${x.message}`).join("; ")})`);
     create("DET-07", { id: IDS.is(i), taskType: "INTERACTIVE_SPEAKING", title: s.title.replace(/^Interactive Speaking set \d+ — /, ""), ...ins("INTERACTIVE_SPEAKING"), payload, difficulty: "CORE", timeLimitSeconds: 0, topicTag: "interview", active: true });
   });
   for (const l of ex.items) if (l.taskType === "INTERACTIVE_SPEAKING" && l.active) {
@@ -290,6 +295,20 @@ export function buildTarget(content: Content, ex: Export): Target {
     const cur = u ? u.to : fieldsOf(l);
     if (cur.prompt === want.prompt && cur.guidanceNote === want.guidanceNote) continue;
     change(l.taskType === "READ_ALOUD" || l.taskType === "LISTEN_THEN_SPEAK" ? "DET-12" : "DET-16", l.id, "instruction text from the 2026 guide, in AlmiDET's words", (to) => ({ ...to, ...want }));
+  }
+
+  // Every Interactive Listening / Speaking / Reading payload the write would put in the bank must have the official shape; a broken one
+  // stops the build with its Gap ID and title (rather than failing later somewhere less clear).
+  const SHAPE: Record<string, [Gap, { safeParse: (v: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } }]> = {
+    INTERACTIVE_LISTENING: ["DET-06", interactiveListeningPayloadSchema],
+    INTERACTIVE_SPEAKING: ["DET-07", interactiveSpeakingV2Schema],
+    INTERACTIVE_READING: ["DET-09", irV2PayloadSchema],
+  };
+  for (const r of [...[...updates.values()].map((u) => ({ taskType: u.taskType, title: u.title, active: u.to.active, payload: u.to.payload })), ...creates.map((c) => c.row)]) {
+    const s = SHAPE[r.taskType];
+    if (!s || !r.active) continue;
+    const p = s[1].safeParse(r.payload);
+    if (!p.success) throw new Error(`${s[0]}: "${r.title}" does not have the official shape (${p.error!.issues.slice(0, 2).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")})`);
   }
 
   // Every new row's text must equal the type's instruction (a new row born with the old text would be a DET-16 regression).

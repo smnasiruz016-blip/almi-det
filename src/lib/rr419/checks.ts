@@ -128,7 +128,8 @@ export function rr419Problems(content: Content, ex: Export, models: ModelData): 
   try {
     t = buildTarget(content, ex);
   } catch (e) {
-    return [{ gap: "BUILD", text: String((e as Error).message) }];
+    const msg = String((e as Error).message);
+    return [{ gap: /^(DET-\d+):/.exec(msg)?.[1] ?? "BUILD", text: msg }];
   }
   const after = new Map<string, Row>();
   for (const r of ex.items) after.set(r.id, { ...r, ...(t.updates.find((u) => u.id === r.id)?.to ?? {}) });
@@ -173,7 +174,10 @@ export function rr419Problems(content: Content, ex: Export, models: ModelData): 
   const WS = ["WRITE_ABOUT_THE_PHOTO", "INTERACTIVE_WRITING", "WRITING_SAMPLE", "SPEAK_ABOUT_THE_PHOTO", "READ_THEN_SPEAK", "SPEAKING_SAMPLE"];
   const ready = models.items.filter((i) => i.status === "ready");
   for (const r of active.filter((r) => WS.includes(r.taskType))) {
-    const m = ready.find((i) => i.liveItemId === r.id) ?? ready.find((i) => !i.liveItemId && i.taskType === r.taskType && i.title === r.title);
+    // a Pack 2 item (one beta-g keyed to this live id) must be attached BY ID; only Pack 1's factory items are matched by title
+    const byId = ready.find((i) => i.liveItemId === r.id);
+    const pack1 = ready.find((i) => !i.liveItemId && i.packNo === 1 && i.taskType === r.taskType && i.title === r.title);
+    const m = byId ?? pack1;
     if (!m) add("DET-01", [`${r.taskType} "${r.title}" (${r.id}) has no model answers attached`]);
     else {
       const want = ["SPEAK_ABOUT_THE_PHOTO", "READ_THEN_SPEAK", "SPEAKING_SAMPLE"].includes(r.taskType) ? ["130+"] : ["130+", "110", "85"];
