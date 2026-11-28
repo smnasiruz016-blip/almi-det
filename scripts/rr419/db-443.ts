@@ -7,7 +7,7 @@
 //   - dns.setDefaultResultOrder("ipv4first")
 //   - net.setDefaultAutoSelectFamily(false)          (no family auto-select)
 //   - every lookup the WebSocket makes asks for family 4, and the socket itself is opened with family 4.
-// The URL is used exactly as pasted (no query parameters are added). Every interactive transaction uses TX_LIMITS (timeout 300 s).
+// The URL is used exactly as pasted (no query parameters are added). Every interactive transaction uses TX_LIMITS (RR-419 fix 1: timeout 45 min).
 import dns, { type LookupAddress, type LookupOneOptions } from "node:dns";
 import net from "node:net";
 import { PrismaClient } from "@prisma/client";
@@ -15,7 +15,8 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 import { neonConfig } from "@neondatabase/serverless";
 import WebSocket from "ws";
 
-export const TX_LIMITS = { timeout: 300_000, maxWait: 30_000 } as const;
+// RR-419 fix 1: 45 minutes. The batched write needs ~30 round trips; the limit only has to cover a very slow line with room to spare.
+export const TX_LIMITS = { timeout: 2_700_000, maxWait: 60_000 } as const;
 
 /** dns.lookup, but always family 4 (whatever the caller asked for). */
 export function lookup4(hostname: string, options: LookupOneOptions | number | ((...a: unknown[]) => void), cb?: (...a: unknown[]) => void): void {

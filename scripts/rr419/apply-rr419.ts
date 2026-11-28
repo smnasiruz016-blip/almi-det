@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { buildTarget } from "../../src/lib/rr419/build";
 import { decide, tally, type Decision, type LiveAudio, type LiveItem } from "../../src/lib/rr419/plan";
 import { modelAnswersFor } from "../../src/lib/factory/model-answers";
@@ -95,27 +95,61 @@ export function report(r: Awaited<ReturnType<typeof plan>>) {
   console.log(`  total active: ${tot(r.before)} → ${tot(r.after)}`);
 }
 
-async function write(tx: Db, d: Decision) {
-  for (const i of d.items) {
-    if (i.status !== "apply") continue;
-    if (i.kind === "update") {
-      await tx.detItem.update({ where: { id: i.id }, data: { title: i.to.title, prompt: i.to.prompt, payload: i.to.payload as Prisma.InputJsonValue, guidanceNote: i.to.guidanceNote, timeLimitSeconds: i.to.timeLimitSeconds, active: i.to.active } });
-    } else {
+/**
+ * RR-419 fix 1 · the write in FEW round trips. The first version sent one statement per row and per clip (652 round trips), which
+ * ran past the 300 s transaction limit on the owner's slow line (and was rolled back). Now each kind of change goes in batches of
+ * WRITE_BATCH rows per statement: 232 updates → 10 statements, 78 new rows → 4, 342 clip pointers → 15. Still ONE transaction.
+ * Values are always bound parameters (Prisma.sql), never pasted into the SQL text.
+ */
+export const WRITE_BATCH = 25;
+const chunks = <T,>(xs: T[], n = WRITE_BATCH) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+
+export async function write(tx: Pick<PrismaClient, "$executeRaw">, d: Decision, progress: (line: string) => void = console.log) {
+  const updates = d.items.filter((i) => i.status === "apply" && i.kind === "update");
+  const creates = d.items.filter((i) => i.status === "apply" && i.kind === "create");
+  const clips = d.audio.filter((x) => x.status === "apply");
+  const total = updates.length + creates.length + clips.length;
+  let done = 0;
+  const tick = (n: number, what: string) => { done += n; progress(`  written ${done} of ${total} (${what})`); };
+
+  for (const part of chunks(updates)) {
+    const values = Prisma.join(part.map((i) => Prisma.sql`(${i.id}::text, ${i.to.title}::text, ${i.to.prompt}::text, ${JSON.stringify(i.to.payload)}::jsonb, ${i.to.guidanceNote}::text, ${i.to.timeLimitSeconds}::int, ${i.to.active}::boolean)`));
+    const n = await tx.$executeRaw`UPDATE "DetItem" AS d SET "title" = v.title, "prompt" = v.prompt, "payload" = v.payload, "guidanceNote" = v.guidance, "timeLimitSeconds" = v.tl, "active" = v.active FROM (VALUES ${values}) AS v(id, title, prompt, payload, guidance, tl, active) WHERE d."id" = v.id`;
+    if (n !== part.length) throw new Error(`an update batch changed ${n} rows, expected ${part.length}: rolled back`);
+    tick(n, "rows changed in place");
+  }
+  for (const part of chunks(creates)) {
+    const values = Prisma.join(part.map((i) => {
       const r = i.row!;
-      await tx.detItem.create({ data: { id: r.id, taskType: r.taskType as never, title: r.title, prompt: r.prompt, payload: r.payload as Prisma.InputJsonValue, difficulty: r.difficulty, guidanceNote: r.guidanceNote, timeLimitSeconds: r.timeLimitSeconds, topicTag: r.topicTag, active: i.to.active } });
-    }
+      return Prisma.sql`(${r.id}::text, ${r.taskType}::text::"DetTaskType", ${r.title}::text, ${r.prompt}::text, ${JSON.stringify(r.payload)}::jsonb, ${r.difficulty}::text::"DetDifficulty", ${r.guidanceNote}::text, ${r.timeLimitSeconds}::int, ${r.topicTag}::text, ${i.to.active}::boolean)`;
+    }));
+    const n = await tx.$executeRaw`INSERT INTO "DetItem" ("id", "taskType", "title", "prompt", "payload", "difficulty", "guidanceNote", "timeLimitSeconds", "topicTag", "active") VALUES ${values}`;
+    if (n !== part.length) throw new Error(`a create batch added ${n} rows, expected ${part.length}: rolled back`);
+    tick(n, "new rows");
   }
-  for (const x of d.audio) {
-    if (x.status !== "apply") continue;
-    const a = x.a;
-    const data = { audioUrl: a.audioUrl, voice: a.voice, chars: a.chars, durationSec: a.durationSec ?? 0 };
-    await tx.detItemAudio.upsert({ where: { itemId_seg: { itemId: a.itemId, seg: a.seg } }, update: data, create: { itemId: a.itemId, seg: a.seg, ...data } });
+  for (const part of chunks(clips)) {
+    // a new DetItemAudio row needs an id (Prisma makes cuids client-side); ours is stable: rr419a-<itemId>-<seg>
+    const values = Prisma.join(part.map(({ a }) => Prisma.sql`(${`rr419a-${a.itemId}-${a.seg}`}::text, ${a.itemId}::text, ${a.seg}::int, ${a.audioUrl}::text, ${a.durationSec ?? 0}::int, ${a.chars}::int, ${a.voice}::text)`));
+    const n = await tx.$executeRaw`INSERT INTO "DetItemAudio" ("id", "itemId", "seg", "audioUrl", "durationSec", "chars", "voice", "createdAt", "updatedAt") SELECT v.id, v.item, v.seg, v.url, v.dur, v.chars, v.voice, now(), now() FROM (VALUES ${values}) AS v(id, item, seg, url, dur, chars, voice) ON CONFLICT ("itemId", "seg") DO UPDATE SET "audioUrl" = EXCLUDED."audioUrl", "durationSec" = EXCLUDED."durationSec", "chars" = EXCLUDED."chars", "voice" = EXCLUDED."voice", "updatedAt" = now()`;
+    if (n !== part.length) throw new Error(`a clip batch set ${n} rows, expected ${part.length}: rolled back`);
+    tick(n, "clips pointed");
   }
+  return { total, statements: chunks(updates).length + chunks(creates).length + chunks(clips).length };
 }
 
-export async function run(db: PrismaClient, opts: { apply: boolean; yes: boolean }): Promise<number> {
+export async function run(db: PrismaClient, opts: { apply: boolean; yes: boolean; expectUntouched?: boolean; txTimeoutMs?: number }): Promise<number> {
   const r = await plan(db);
   report(r);
+  if (opts.expectUntouched) {
+    // RR-419 fix 1: the timed-out write must have rolled back. Production must still be exactly the 27 Nov export.
+    const already = r.d.items.filter((i) => i.status === "already").length + r.d.audio.filter((a) => a.status === "already").length;
+    const blocked = r.d.items.filter((i) => i.status === "blocked").length + r.d.audio.filter((a) => a.status === "blocked").length;
+    if (already || blocked) {
+      console.log(`STOP: production is NOT as exported: ${already} already written, ${blocked} blocked. Nothing written now; send this output to CC.`);
+      return 2;
+    }
+    console.log("UNTOUCHED: production is exactly as exported (0 already, 0 blocked): the earlier timed-out write was rolled back.");
+  }
   if (!opts.apply) {
     console.log("DRY RUN: nothing written.");
     return 0;
@@ -124,10 +158,16 @@ export async function run(db: PrismaClient, opts: { apply: boolean; yes: boolean
     console.log("NOT WRITTEN: the write needs RR419_CONFIRM=YES (capital letters).");
     return 1;
   }
+  const started = Date.now();
+  const limits = { ...TX_LIMITS, ...(opts.txTimeoutMs ? { timeout: opts.txTimeoutMs } : {}) };
+  console.log(`writing in ONE transaction (limit ${Math.round(limits.timeout / 60000)} min); progress:`);
   await db.$transaction(async (tx) => {
     const again = await plan(tx as unknown as Db); // the plan is made again INSIDE the transaction
-    await write(tx as unknown as Db, again.d);
-  }, TX_LIMITS);
+    console.log(`  plan re-made inside the transaction (${Math.round((Date.now() - started) / 1000)} s)`);
+    const w = await write(tx as unknown as PrismaClient, again.d, (line) => console.log(`${line} · ${Math.round((Date.now() - started) / 1000)} s`));
+    console.log(`  ${w.total} changes in ${w.statements} statements; committing…`);
+  }, limits);
+  console.log(`committed after ${Math.round((Date.now() - started) / 1000)} s`);
   const back = await plan(db);
   const left = back.d.items.filter((i) => i.status === "apply").length + back.d.audio.filter((a) => a.status === "apply").length;
   const blocked = back.d.items.filter((i) => i.status === "blocked").length + back.d.audio.filter((a) => a.status === "blocked").length;
@@ -139,7 +179,7 @@ export async function run(db: PrismaClient, opts: { apply: boolean; yes: boolean
 if (process.argv[1] && /apply-rr419\.ts$/.test(process.argv[1])) {
   const apply = process.argv.includes("--apply");
   const db = prisma443();
-  run(db, { apply, yes: confirmed() })
+  run(db, { apply, yes: confirmed(), expectUntouched: process.argv.includes("--expect-untouched") })
     .then((code) => { process.exitCode = code; })
     .catch((e) => { console.error(`STOPPED: ${String((e as Error)?.message ?? e).replace(/postgres(ql)?:\/\/\S+/g, "[url hidden]").slice(0, 800)}`); process.exitCode = 1; })
     .finally(() => db.$disconnect());
