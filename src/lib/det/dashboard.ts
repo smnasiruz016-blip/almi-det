@@ -34,6 +34,8 @@ export type Dashboard = {
   typesTried: number;
   typesTotal: number;
   scoredLast7Days: number;
+  /** RR-421: official task types with a scored attempt in the last 7 days (the dashboard's weekly ring) */
+  typesTriedThisWeek: number;
   next: { taskType: DetTaskType; skill: SubscoreKey; reason: string };
 };
 
@@ -67,6 +69,7 @@ export function buildDashboard(all: DashAttempt[], now = new Date()): Dashboard 
     typesTried: OFFICIAL_TYPES.filter((t) => tried.has(t)).length,
     typesTotal: OFFICIAL_TYPES.length,
     scoredLast7Days: scored.filter((a) => (a.submittedAt?.getTime() ?? 0) >= weekAgo).length,
+    typesTriedThisWeek: OFFICIAL_TYPES.filter((t) => scored.some((a) => a.taskType === t && (a.submittedAt?.getTime() ?? 0) >= weekAgo)).length,
     next: nextPractice(estimate, tried),
   };
 }

@@ -83,12 +83,14 @@ export function TargetPlanner({ storageKey, min, max, step, overall, overallMiss
     if (!date) return;
     const t = { score, date };
     window.localStorage.setItem(storageKey, JSON.stringify(t));
+    window.dispatchEvent(new Event("lv-target-changed")); // RR-421: the welcome banner shows the new target at once
     setTarget(t);
     setEditing(false);
   }
 
   function clear() {
     window.localStorage.removeItem(storageKey);
+    window.dispatchEvent(new Event("lv-target-changed"));
     setTarget(null);
     setEditing(false);
   }

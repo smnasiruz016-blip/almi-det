@@ -7,8 +7,12 @@ import { SKILL_STYLE } from "@/lib/det/skill-style";
 import { HOW_THE_DET_WORKS } from "@/lib/det/official-facts";
 import { taskCards } from "@/lib/det/task-cards";
 import { TaskTabs } from "@/components/det/TaskTabs";
-import { SkillLoop } from "@/components/det/SkillLoop";
-import { RangeGauge } from "@/components/almi-dashboard/RangeGauge";
+// RR-421: the lively kit
+import { LiveGauge } from "@/lively/LiveGauge";
+import { Reveal } from "@/lively/Reveal";
+import { Icon, SkillIcon } from "@/lively/icons";
+import { BenefitCard, CtaLink, HeroBlock, Section, Steps } from "@/lively/blocks";
+import { RotatingWord } from "@/lively/client";
 
 // Homepage self-brands. `absolute` opts out of the root layout's title
 // template so the brand appears exactly once.
@@ -104,219 +108,189 @@ const EXAMPLE: SubscoreEstimate = {
 };
 const EXAMPLE_OVERALL = overallRange(EXAMPLE);
 
+const SKILL_ICON_KEY = { listening: "listening", speaking: "speaking", reading: "reading", writing: "writing" } as const;
+const SKILL_COLOR: Record<(typeof SUBSCORE_KEYS)[number], string> = {
+  listening: "var(--lv-skill-listening)",
+  speaking: "var(--lv-skill-speaking)",
+  reading: "var(--lv-skill-reading)",
+  writing: "var(--lv-skill-writing)",
+};
+
+/** RR-421 · the hero illustration: our OWN dashboard (gauge + four skill tiles), clearly labelled "Example". */
 function DashboardPicture() {
   return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <div className="rounded-3xl border border-almi-bg-peach bg-almi-paper p-5 shadow-xl">
+    <div className="relative mx-auto w-full max-w-md">
+      <svg aria-hidden className="pointer-events-none absolute -left-6 -top-8 h-20 w-20" viewBox="0 0 80 80">
+        <path d="M40 4l6 24 24 6-24 6-6 24-6-24-24-6 24-6z" fill="var(--lv-brand)" />
+      </svg>
+      <svg aria-hidden className="pointer-events-none absolute -bottom-6 -right-4 h-16 w-28" viewBox="0 0 112 64">
+        {[8, 24, 40, 56, 72, 88, 104].map((x, i) => (
+          <rect key={x} x={x - 3} y={32 - [10, 22, 30, 18, 26, 14, 8][i]} width="6" height={[10, 22, 30, 18, 26, 14, 8][i] * 2} rx="3" fill="var(--lv-brand)" opacity="0.8" />
+        ))}
+      </svg>
+      <div className="relative rotate-[-1.5deg] rounded-[1.75rem] bg-white p-6 text-[var(--lv-ink)] shadow-2xl">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">Your AlmiDET dashboard</p>
-          <span className="rounded-full bg-almi-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-almi-on-dark">Example</span>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--lv-text-muted)]">Your AlmiDET dashboard</p>
+          <span className="rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>Example</span>
         </div>
-        <div className="mt-2 text-almi-ink">
-          <RangeGauge
-            min={10}
-            max={160}
-            range={EXAMPLE_OVERALL}
-            bandColor="var(--color-almi-accent)"
-            title={`Example overall practice range ${EXAMPLE_OVERALL ? formatRange(EXAMPLE_OVERALL) : ""}`}
-            centerText={EXAMPLE_OVERALL ? formatRange(EXAMPLE_OVERALL) : "—"}
-            caption="Example overall range · 10–160"
-          />
-        </div>
-        <ul className="mt-3 grid grid-cols-2 gap-2">
+        <LiveGauge
+          min={10}
+          max={160}
+          range={EXAMPLE_OVERALL}
+          title={`Example overall practice range ${EXAMPLE_OVERALL ? formatRange(EXAMPLE_OVERALL) : ""}`}
+          centerText={EXAMPLE_OVERALL ? formatRange(EXAMPLE_OVERALL) : "—"}
+          caption="Example overall range · 10–160"
+          className="mt-2"
+        />
+        <ul className="mt-4 grid grid-cols-2 gap-2.5">
           {SUBSCORE_KEYS.map((k) => {
             const st = SKILL_STYLE[k];
             return (
-              <li key={k} className={`rounded-xl ${st.bg} px-3 py-2.5`}>
-                <p className={`text-xs font-semibold ${st.ink}`}>
-                  <span aria-hidden className="mr-1 font-bold">{st.letter}</span>
-                  {SUBSCORE_LABEL[k]}
-                </p>
-                <p className={`mt-0.5 text-lg font-bold tabular-nums ${st.ink}`}>{formatRange(EXAMPLE[k]!)}</p>
+              <li key={k} className={`flex items-center gap-2 rounded-2xl ${st.bg} px-3 py-2.5`}>
+                <SkillIcon skill={SKILL_ICON_KEY[k]} color={SKILL_COLOR[k]} size={36} />
+                <div className="min-w-0">
+                  <p className={`text-xs font-bold ${st.ink}`}>{SUBSCORE_LABEL[k]}</p>
+                  <p className={`text-lg font-extrabold tabular-nums ${st.ink}`}>{formatRange(EXAMPLE[k]!)}</p>
+                </div>
               </li>
             );
           })}
         </ul>
       </div>
-      <p className="mt-2 text-center text-xs text-almi-text-muted">Example only — not a real learner and not a real score.</p>
+      <p className="lv-muted mt-4 text-center text-sm">Example only: not a real learner and not a real score.</p>
     </div>
   );
 }
 
+const STEP_ICONS = [<Icon.Play key="p" size={30} />, <Icon.Spark key="s" size={30} />, <Icon.Chart key="c" size={30} />];
+const BENEFIT_ICONS = [<Icon.Pencil key="a" size={24} />, <Icon.Shield key="b" size={24} />, <Icon.Layers key="c" size={24} />, <Icon.Check key="d" size={24} />, <Icon.Wave key="e" size={24} />];
+const PART_ICONS = [<Icon.Clock key="a" size={26} />, <Icon.Layers key="b" size={26} />, <Icon.Pencil key="c" size={26} />];
+
 export default function Home() {
   const cards = taskCards();
   return (
-    <div className="flex flex-1 flex-col overflow-x-hidden bg-almi-bg text-almi-text">
+    <main className="flex flex-1 flex-col overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-almi-bg via-almi-bg to-almi-bg-peach px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 z-0 h-80 w-80 rounded-full bg-almi-accent/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-16 z-0 h-72 w-72 rounded-full bg-skill-listening blur-3xl" />
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
-          <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-widest text-almi-accent-deep">AlmiDET · Duolingo English Test practice</p>
-            <h1 className="mt-4 text-balance text-4xl font-semibold leading-[1.1] text-almi-ink sm:text-5xl">
-              <span className="text-almi-accent-deep">Honest</span> DET practice for{" "}
-              <SkillLoop className="whitespace-nowrap underline decoration-almi-accent decoration-4 underline-offset-8" />.
-            </h1>
-            <p className="mt-5 text-lg text-almi-text">
-              Original practice in the 2026 task shapes, with an honest range for each of the four subscores —
-              Listening, Speaking, Reading and Writing — on the real 10–160 scale. So you know what to work on next.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/signup"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-almi-coral/30"
-              >
-                Start practicing free
-              </Link>
-              <Link href="/login" className="text-sm font-medium text-almi-coral hover:underline">
-                Already have an account? Log in →
-              </Link>
-            </div>
-            <p className="mt-4 text-sm text-almi-text-muted">
-              Try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family
-            </p>
-          </div>
-          <DashboardPicture />
-        </div>
+      <HeroBlock
+        eyebrow="AlmiDET · Duolingo English Test practice"
+        title={
+          <>
+            <span className="lv-accent-text">Honest</span> DET practice for{" "}
+            <RotatingWord words={["Listening", "Speaking", "Reading", "Writing"]} still="all four skills" label="Listening, Speaking, Reading and Writing" className="whitespace-nowrap underline decoration-[var(--lv-brand)] decoration-[6px] underline-offset-[10px]" />.
+          </>
+        }
+        lead="Original practice in the 2026 task shapes, with an honest range for each of the four subscores — Listening, Speaking, Reading and Writing — on the real 10–160 scale. So you know what to work on next."
+        actions={
+          <>
+            <CtaLink href="/signup">Start practicing free</CtaLink>
+            <Link href="/login" className="text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--lv-brand)]">Already have an account? Log in</Link>
+          </>
+        }
+        note="Try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+        art={<DashboardPicture />}
+      />
+
+      {/* The four skills, one big icon each */}
+      <section aria-label="The four skills" className="lv-tone-paper px-6 py-12">
+        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-4 lg:grid-cols-4">
+          {SUBSCORE_KEYS.map((k, i) => (
+            <Reveal as="li" key={k} delay={i * 90} className={`lv-lift flex items-center gap-3 rounded-[1.5rem] ${SKILL_STYLE[k].bg} p-4 sm:p-5`}>
+              <SkillIcon skill={SKILL_ICON_KEY[k]} color={SKILL_COLOR[k]} size={56} />
+              <div className="min-w-0">
+                <p className={`text-lg font-extrabold ${SKILL_STYLE[k].ink}`}>{SUBSCORE_LABEL[k]}</p>
+                <p className={`text-xs font-semibold ${SKILL_STYLE[k].ink}`}>10–160 subscore</p>
+              </div>
+            </Reveal>
+          ))}
+        </ul>
       </section>
 
       {/* How the DET works (DET-17) */}
-      <section aria-labelledby="det-works" className="border-t border-almi-bg-peach bg-almi-paper px-6 py-16">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="det-works" className="text-center text-3xl font-semibold text-almi-ink">How the DET works</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-base text-almi-text">
-            {HOW_THE_DET_WORKS.totalLabel}, taken online, in three parts.
-          </p>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-3">
-            {HOW_THE_DET_WORKS.steps.map((s, i) => (
-              <li key={s.label} className="rounded-2xl border border-almi-bg-peach bg-almi-bg p-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">Part {i + 1}</p>
-                <p className="mt-1 text-2xl font-bold text-almi-ink">
-                  {i === 0 ? "" : "About "}
-                  {s.minutes} min
-                </p>
-                <p className="mt-1 text-sm font-semibold text-almi-ink">{s.label}</p>
-                <p className="mt-1 text-sm text-almi-text">{s.detail}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 text-center text-sm text-almi-text">
-            You get an overall score and four subscores — Listening, Speaking, Reading and Writing — each from 10 to 160.
-          </p>
-        </div>
-      </section>
+      <Section tone="soft" id="det-works" eyebrow="The test" title="How the DET works" intro={`${HOW_THE_DET_WORKS.totalLabel}, taken online, in three parts.`}>
+        <ol className="grid gap-5 sm:grid-cols-3">
+          {HOW_THE_DET_WORKS.steps.map((s, i) => (
+            <Reveal as="li" key={s.label} delay={i * 110} className="lv-card lv-lift p-6">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ background: "var(--lv-deep)", color: "var(--lv-brand)" }}>{PART_ICONS[i]}</span>
+              <p className="lv-eyebrow lv-accent-text mt-4">Part {i + 1}</p>
+              <p className="lv-ink mt-1 text-4xl font-extrabold">
+                {i === 0 ? "" : "About "}
+                {s.minutes} min
+              </p>
+              <p className="lv-ink mt-2 text-base font-bold">{s.label}</p>
+              <p className="lv-muted mt-1 text-base">{s.detail}</p>
+            </Reveal>
+          ))}
+        </ol>
+        <p className="lv-muted mt-8 text-center text-base">
+          You get an overall score and four subscores — Listening, Speaking, Reading and Writing — each from 10 to 160.
+        </p>
+      </Section>
 
-      {/* Task types as tabs by skill */}
-      <section aria-labelledby="tasks" className="px-6 py-16">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="tasks" className="text-center text-3xl font-semibold text-almi-ink">Practice every task type</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-base text-almi-text">
-            Grouped by skill, with the official time, preparation time and number per test for each.
-          </p>
-          <div className="mt-8">
-            <TaskTabs cards={cards} />
-          </div>
-        </div>
-      </section>
+      {/* Task types as sliding tabs by skill */}
+      <Section tone="paper" id="tasks" eyebrow="Every task type" title="Practice every task type" intro="Grouped by skill, with the official time, preparation time and number per test for each.">
+        <TaskTabs cards={cards} />
+      </Section>
 
       {/* How AlmiDET works */}
-      <section aria-labelledby="almidet-works" className="border-t border-almi-bg-peach bg-almi-bg-peach/40 px-6 py-16">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="almidet-works" className="text-center text-3xl font-semibold text-almi-ink">How AlmiDET works</h2>
-          <ol className="relative mt-10 grid gap-6 sm:grid-cols-3">
-            <li aria-hidden className="pointer-events-none absolute left-[16.6%] right-[16.6%] top-6 hidden border-t-2 border-dashed border-almi-accent/60 sm:block" />
-            {STEPS.map((s) => (
-              <li key={s.n} className="relative text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-almi-accent text-lg font-bold text-almi-ink">{s.n}</span>
-                <h3 className="mt-3 text-lg font-semibold text-almi-ink">{s.title}</h3>
-                <p className="mt-1 text-sm text-almi-text">{s.detail}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <Section tone="soft" id="almidet-works" eyebrow="Three steps" title="How AlmiDET works">
+        <Steps steps={STEPS.map((s, i) => ({ title: s.title, detail: s.detail, icon: STEP_ICONS[i] }))} />
+      </Section>
 
       {/* True benefits */}
-      <section aria-labelledby="benefits" className="px-6 py-16">
-        <div className="mx-auto max-w-4xl">
-          <h2 id="benefits" className="text-center text-3xl font-semibold text-almi-ink">What you get</h2>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2">
-            {BENEFITS.map((p) => (
-              <li key={p.title} className="flex items-start gap-3 rounded-2xl border border-almi-bg-peach bg-almi-paper p-5">
-                <span aria-hidden className="mt-0.5 flex-shrink-0 select-none font-bold text-almi-teal">✓</span>
-                <p className="text-sm text-almi-text">
-                  <span className="font-semibold text-almi-ink">{p.title}</span>
-                  {" — "}
-                  {p.detail}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <Section tone="paper" id="benefits" eyebrow="Only what is true" title="What you get" width="max-w-5xl">
+        <ul className="grid gap-5 sm:grid-cols-2">
+          {BENEFITS.map((p, i) => (
+            <BenefitCard key={p.title} icon={BENEFIT_ICONS[i]} title={p.title} detail={p.detail} delay={(i % 2) * 100} />
+          ))}
+        </ul>
+      </Section>
 
-      {/* Pricing */}
-      <section className="border-t border-almi-bg-peach bg-almi-paper px-6 py-16">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-semibold text-almi-ink">Simple, honest pricing</h2>
-          <p className="mt-3 text-xl font-semibold text-almi-ink">Try free for 48 hours, no card. Then $12/month. Cancel anytime.</p>
-          <ul className="mx-auto mt-6 max-w-xl space-y-2 text-left text-sm text-almi-text">
+      {/* Pricing: a strong block */}
+      <section aria-labelledby="pricing-h" className="lv-section lv-tone-deep">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <p className="lv-eyebrow lv-accent-text">Pricing</p>
+          <h2 id="pricing-h" className="lv-h2 mt-2">Simple, honest pricing</h2>
+          <p className="mt-4 text-2xl font-extrabold">Try free for 48 hours, no card. Then $12/month. Cancel anytime.</p>
+          <ul className="mx-auto mt-8 max-w-xl space-y-3 text-left text-base">
             {PRICING_LINES.map((line) => (
-              <li key={line} className="flex items-start gap-2">
-                <span aria-hidden className="mt-0.5 flex-shrink-0 select-none font-bold text-almi-teal">✓</span>
-                <span>{line}</span>
+              <li key={line} className="flex items-start gap-3">
+                <Icon.Check size={22} className="mt-0.5 flex-shrink-0" style={{ color: "var(--lv-brand)" }} />
+                <span className="lv-muted">{line}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-8">
-            <Link
-              href="/signup"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep"
-            >
-              Start practicing free
-            </Link>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <CtaLink href="/signup">Start practicing free</CtaLink>
+            <Link href="/pricing" className="text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--lv-brand)]">See full pricing</Link>
           </div>
-          <p className="mt-4 text-sm text-almi-text-muted">
-            <Link href="/pricing" className="underline hover:text-almi-ink">See full pricing</Link>
-          </p>
-        </div>
+        </Reveal>
       </section>
 
       {/* FAQ */}
-      <section className="px-6 py-16">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-center text-3xl font-semibold text-almi-ink">Common questions</h2>
-          <dl className="mt-10 space-y-6">
-            {FAQ.map((f) => (
-              <div key={f.q} className="rounded-2xl border border-almi-bg-peach bg-almi-paper p-6">
-                <dt className="text-lg font-semibold text-almi-ink">{f.q}</dt>
-                <dd className="mt-2 text-sm text-almi-text">{f.a}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+      <Section tone="soft" id="faq" eyebrow="Questions" title="Common questions" width="max-w-3xl">
+        <dl className="space-y-4">
+          {FAQ.map((f) => (
+            <Reveal key={f.q} className="lv-card p-6">
+              <dt className="lv-h3 lv-ink">{f.q}</dt>
+              <dd className="lv-muted mt-2 text-base">{f.a}</dd>
+            </Reveal>
+          ))}
+        </dl>
+      </Section>
 
-      {/* Final CTA */}
-      <section className="border-t border-almi-bg-peach bg-almi-paper px-6 py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold text-almi-ink">Practice honestly. Walk in ready.</h2>
-          <p className="mt-3 text-base text-almi-text">
-            The 2026 task types, honest subscore ranges, original material. Try free for 48 hours, no card. Then $12/month.
-          </p>
-          <div className="mt-8">
-            <Link
-              href="/signup"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep"
-            >
-              Start practicing free
+      {/* Final CTA: the brand block */}
+      <section aria-labelledby="final-h" className="lv-section lv-tone-brand">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <h2 id="final-h" className="lv-h2">Practice honestly. Walk in ready.</h2>
+          <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Try free for 48 hours, no card. Then $12/month.</p>
+          <div className="mt-9">
+            <Link href="/signup" className="lv-btn" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>
+              Start practicing free <Icon.Arrow size={20} />
             </Link>
           </div>
-        </div>
+        </Reveal>
       </section>
-    </div>
+    </main>
   );
 }

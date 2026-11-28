@@ -59,6 +59,10 @@ import {
   isTranscripts,
 } from "@/lib/det/tasks/interactive-speaking";
 import { readStoredAnswers } from "@/lib/det/staged";
+import { SKILL_SUBSCORE } from "@/lib/det/types";
+import { SKILL_STYLE } from "@/lib/det/skill-style";
+import { Icon, SkillIcon } from "@/lively/icons";
+import { ProgressRing } from "@/lively/ProgressRing";
 import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
 import { isIRv2, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
 import {
@@ -705,25 +709,26 @@ export function DetResult({
   // stored subscoreEstimate JSON (older rows carry retired subscore keys).
   const { estimate } = aggregateSession([attempt]);
   const readiness = overallReadiness(estimate);
+  const skillKey = SKILL_SUBSCORE[def.skill];
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">
-          {def.label} · practice result
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold text-almi-ink">
-          {variant === "step" ? "This question" : "Your practice estimate"}
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          {variant === "single" && readiness && (
-            <span className="rounded-full bg-almi-coral/10 px-3 py-1 text-sm font-semibold text-almi-coral-deep">
-              {readiness}
-            </span>
-          )}
-          <span className="text-sm text-almi-text-muted">
-            {attempt.pointsEarned} / {attempt.pointsMax} practice points
-          </span>
+      {/* RR-421: a banner in the skill's colour, with its big icon and the real points as a ring */}
+      <header className={`relative overflow-hidden rounded-[1.75rem] ${SKILL_STYLE[skillKey].bg} px-6 py-7 sm:px-8`}>
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="rounded-full bg-white p-2 shadow-md"><SkillIcon skill={skillKey} color={`var(--lv-skill-${skillKey})`} size={60} /></span>
+            <div className="min-w-0">
+              <p className={`lv-eyebrow ${SKILL_STYLE[skillKey].ink}`}>{def.label} · practice result</p>
+              <h1 className={`lv-h2 mt-1 ${SKILL_STYLE[skillKey].ink}`}>{variant === "step" ? "This question" : "Your practice estimate"}</h1>
+              {variant === "single" && readiness && (
+                <span className="lv-chip mt-2 bg-white text-almi-ink">{readiness}</span>
+              )}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white/85 px-4 py-3 text-almi-ink">
+            <ProgressRing value={attempt.pointsEarned} max={attempt.pointsMax} label="Practice points" sub="for this task" size={92} color={`var(--lv-skill-${skillKey})`} />
+          </div>
         </div>
       </header>
 
@@ -738,8 +743,8 @@ export function DetResult({
         </section>
       )}
 
-      <section className="rounded-2xl border border-almi-bg-peach bg-almi-bg p-5">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-almi-text-muted">Review</h2>
+      <section className="lv-card p-6">
+        <h2 className="lv-h3 lv-ink">Review</h2>
         <div className="mt-3">
           <TaskReview item={item} attempt={attempt} />
         </div>
@@ -754,11 +759,8 @@ export function DetResult({
             result. We show a range, not a single number, because honest prep means showing the
             uncertainty. Your real score comes only from an official test.
           </p>
-          <Link
-            href={`/practice/${def.slug}`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-almi-coral px-6 py-3 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep"
-          >
-            Practice again →
+          <Link href={`/practice/${def.slug}`} className="lv-btn lv-btn-primary">
+            Practice again <Icon.Arrow size={20} />
           </Link>
         </>
       )}

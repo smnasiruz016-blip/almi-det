@@ -1,0 +1,84 @@
+/*
+ * Lively UI kit (RR-421) · the MECHANICS: layout, type scale, buttons, cards, motion. Product-neutral: every colour comes from the
+ * --lv-* tokens a product sets in its own theme file (AlmiDET: src/lively/theme.almidet.css). To reuse in another AlmiWorld product,
+ * copy src/lively/, write theme.<product>.css with the same token names, and change only the copy.
+ *
+ * Motion is CSS only (transitions + one keyframe set) and IntersectionObserver (Reveal.tsx). With prefers-reduced-motion: reduce,
+ * NOTHING moves: the block at the end removes every transition and animation and shows everything in its final state.
+ */
+
+/* ---- type scale ---- */
+.lv-h1 { font-size: clamp(2.35rem, 2.2vw + 1.6rem, 3.6rem); line-height: 1.05; font-weight: 800; letter-spacing: -0.025em; }
+.lv-h2 { font-size: clamp(1.85rem, 1.4vw + 1.3rem, 2.6rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+.lv-h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
+.lv-eyebrow { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.lv-lead { font-size: clamp(1.05rem, 0.4vw + 0.95rem, 1.25rem); line-height: 1.6; }
+
+/* ---- sections: strong and soft backgrounds alternate ---- */
+.lv-section { padding: clamp(3.5rem, 6vw, 6rem) 1.5rem; }
+.lv-tone-deep { background: var(--lv-deep); color: var(--lv-on-deep); }
+.lv-tone-brand { background: var(--lv-brand); color: var(--lv-on-brand); }
+.lv-tone-soft { background: var(--lv-soft); color: var(--lv-text); }
+.lv-tone-paper { background: var(--lv-paper); color: var(--lv-text); }
+.lv-tone-deep .lv-muted { color: var(--lv-on-deep-muted); }
+.lv-muted { color: var(--lv-text-muted); }
+.lv-ink { color: var(--lv-ink); }
+.lv-accent-text { color: var(--lv-brand-ink); }
+.lv-tone-deep .lv-accent-text { color: var(--lv-brand); }
+
+/* ---- buttons: big, obvious, lift on hover ---- */
+.lv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 3.5rem; padding: 0 2rem; border-radius: 999px; font-weight: 800; font-size: 1.075rem;
+  transition: transform var(--lv-fast) var(--lv-ease), box-shadow var(--lv-fast) var(--lv-ease), background-color var(--lv-fast);
+  will-change: transform;
+}
+.lv-btn:focus-visible { outline: 3px solid var(--lv-focus); outline-offset: 3px; }
+.lv-btn-primary { background: var(--lv-brand); color: var(--lv-on-brand); box-shadow: var(--lv-shadow-btn); }
+.lv-btn-primary:hover { background: var(--lv-brand-strong); transform: translateY(-3px); box-shadow: var(--lv-shadow-btn-hover); }
+.lv-btn-ghost { background: transparent; color: inherit; border: 2px solid currentColor; }
+.lv-btn-ghost:hover { transform: translateY(-3px); }
+.lv-btn-sm { min-height: 2.9rem; padding: 0 1.35rem; font-size: 0.975rem; }
+
+/* ---- cards ---- */
+.lv-card { background: var(--lv-paper); color: var(--lv-text); border-radius: var(--lv-radius-lg); box-shadow: var(--lv-shadow-card); border: 1px solid var(--lv-line); }
+.lv-lift { transition: transform var(--lv-mid) var(--lv-ease), box-shadow var(--lv-mid) var(--lv-ease); }
+.lv-lift:hover { transform: translateY(-6px); box-shadow: var(--lv-shadow-card-hover); }
+.lv-chip { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.8rem; font-weight: 800; }
+
+/* ---- reveal on scroll (Reveal.tsx arms it only below the fold, after hydration: no JS = everything visible) ---- */
+.lv-reveal[data-lv-armed] { opacity: 0; transform: translateY(22px); }
+.lv-reveal[data-lv-armed][data-lv-shown] { opacity: 1; transform: none; transition: opacity var(--lv-slow) var(--lv-ease), transform var(--lv-slow) var(--lv-ease); transition-delay: var(--lv-delay, 0ms); }
+
+/* ---- the gauge band and the progress ring fill when shown ---- */
+.lv-fill { transition: stroke-dasharray 1400ms var(--lv-ease), stroke-dashoffset 1400ms var(--lv-ease); }
+
+/* ---- a dotted line that draws itself (steps) ---- */
+.lv-draw { transform-origin: left; }
+[data-lv-armed] .lv-draw { transform: scaleX(0); }
+[data-lv-armed][data-lv-shown] .lv-draw { transform: scaleX(1); transition: transform 1300ms var(--lv-ease) 250ms; }
+.lv-bar { transform-origin: left; }
+[data-lv-armed] .lv-bar { transform: scaleX(0); }
+[data-lv-armed][data-lv-shown] .lv-bar { transform: scaleX(1); transition: transform 1100ms var(--lv-ease) 200ms; }
+
+/* ---- tabs: the panel slides in when it changes ---- */
+@keyframes lv-slide-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.lv-slide-in { animation: lv-slide-in var(--lv-mid) var(--lv-ease) both; }
+
+/* ---- the rotating word ---- */
+@keyframes lv-word-in { from { opacity: 0; transform: translateY(0.4em); } to { opacity: 1; transform: none; } }
+.lv-word-in { display: inline-block; animation: lv-word-in 420ms var(--lv-ease) both; }
+
+/* ---- sticky bottom CTA (mobile only) ---- */
+.lv-sticky-cta { position: fixed; inset: auto 0 0 0; z-index: 40; background: var(--lv-deep); color: var(--lv-on-deep); box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18); padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { .lv-sticky-cta, .lv-sticky-spacer { display: none; } }
+.lv-sticky-spacer { height: 4.5rem; }
+
+/* ---- NOTHING moves with reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .lv-reveal[data-lv-armed] { opacity: 1 !important; transform: none !important; }
+  .lv-btn, .lv-lift, .lv-fill, .lv-bar, .lv-reveal, .lv-draw, [data-lv-shown] .lv-draw, [data-lv-shown] .lv-bar { transition: none !important; }
+  .lv-btn:hover, .lv-lift:hover, .lv-btn-primary:hover, .lv-btn-ghost:hover { transform: none !important; }
+  .lv-draw, .lv-bar { transform: none !important; }
+  .lv-slide-in, .lv-word-in { animation: none !important; }
+}

@@ -4,6 +4,7 @@ import "./globals.css";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { MobileStartBar } from "@/components/MobileStartBar";
+import { RevealObserver } from "@/lively/RevealObserver";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const allura = Allura({ variable: "--font-allura", subsets: ["latin"], weight: "400", display: "swap" });
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="flex flex-1 flex-col">{children}</div>
         <GlobalFooter />
         <MobileStartBar />
+        <RevealObserver />
       </body>
     </html>
   );

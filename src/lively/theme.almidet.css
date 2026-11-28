@@ -1,0 +1,38 @@
+/*
+ * AlmiDET's tokens for the lively kit (RR-421). Another product changes ONLY this file (and its copy).
+ * Every text/background pair used is listed in src/lively/tokens.ts and checked for WCAG AA by scripts/gates/lively-contrast.mjs.
+ * Original colours: a warm saffron brand on a deep night-plum, with the four DET skill tints from RR-419.
+ */
+:root {
+  --lv-brand: #f6a531;        /* saffron: CTAs, accent word on the deep hero, gauge band */
+  --lv-brand-strong: #ee9418; /* hover */
+  --lv-brand-ink: #9a4708;    /* the brand hue as TEXT on light backgrounds */
+  --lv-on-brand: #1c1033;     /* text on saffron */
+  --lv-deep: #22133f;         /* night plum: hero, strong sections, sticky bar */
+  --lv-deep-2: #34205e;       /* a lighter plum for shapes and cards on the deep background */
+  --lv-on-deep: #ffffff;
+  --lv-on-deep-muted: #d9d0f2;
+  --lv-soft: #fff3e3;         /* soft sections */
+  --lv-paper: #ffffff;
+  --lv-ink: #1c1033;          /* headings on light */
+  --lv-text: #34304a;         /* body on light */
+  --lv-text-muted: #5b546f;
+  --lv-line: #f0e3d0;
+  --lv-focus: #1c64d9;
+
+  --lv-skill-listening: var(--color-skill-listening-mark);
+  --lv-skill-speaking: var(--color-skill-speaking-mark);
+  --lv-skill-reading: var(--color-skill-reading-mark);
+  --lv-skill-writing: var(--color-skill-writing-mark);
+
+  --lv-radius-lg: 1.5rem;
+  --lv-shadow-card: 0 6px 22px -10px rgb(34 19 63 / 0.22);
+  --lv-shadow-card-hover: 0 22px 40px -16px rgb(34 19 63 / 0.35);
+  --lv-shadow-btn: 0 10px 22px -10px rgb(238 148 24 / 0.75);
+  --lv-shadow-btn-hover: 0 18px 30px -12px rgb(238 148 24 / 0.85);
+
+  --lv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lv-fast: 180ms;
+  --lv-mid: 380ms;
+  --lv-slow: 700ms;
+}
