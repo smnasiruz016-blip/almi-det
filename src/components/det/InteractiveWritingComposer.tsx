@@ -23,6 +23,8 @@ import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt
 import type { IWView, IWPartView } from "@/lib/det/tasks/interactive-writing";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
+import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
+import { timeUpOutcome } from "@/lib/det/time-up";
 
 export type { IWView };
 
@@ -89,6 +91,9 @@ export function InteractiveWritingComposer({
           label="Part 2"
           submitLabel="Submit both parts"
           blocked={belowAiFloor(`${view.part1.text}\n${part2}`)}
+          // RR-465: at zero under the floor (both parts together) nothing is sent in practice: "Try again" / "Next item".
+          floorText={`${view.part1.text}\n${part2}`}
+          attemptId={attemptId}
           onSubmit={async () => {
             // Save Part 2 through the same stage route first, so a network
             // failure on submit does not lose what was written; then score.
@@ -113,6 +118,8 @@ function PartPanel({
   submitLabel,
   onSubmit,
   blocked,
+  floorText,
+  attemptId,
 }: {
   part: IWPartView;
   value: string;
@@ -124,11 +131,23 @@ function PartPanel({
   onSubmit: () => void;
   /** RR-460: the final submit asks for AI feedback, so it waits for the real-words floor (both parts together). */
   blocked?: boolean;
+  /** RR-465: the text the AI floor is counted on (the final part only). At zero under it, practice shows TimeUpUnderFloor. */
+  floorText?: string;
+  attemptId?: string;
 }) {
   const [left, setLeft] = useState(part.seconds);
   const sent = useRef(false);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const inMock = useInMock();
+  const floorRef = useRef({ floorText, inMock });
+  floorRef.current = { floorText, inMock };
+  const [round, setRound] = useState(0);
+  const outcome = floorText === undefined ? "running" : timeUpOutcome({ secondsLeft: left, text: floorText, inMock });
+  const tryAgain = () => {
+    setLeft(part.seconds);
+    setRound((r) => r + 1);
+  };
 
   useEffect(() => {
     if (!running) return;
@@ -136,6 +155,8 @@ function PartPanel({
       setLeft((s) => {
         if (s <= 1) {
           clearInterval(id);
+          const f = floorRef.current;
+          if (f.floorText !== undefined && timeUpOutcome({ secondsLeft: 0, text: f.floorText, inMock: f.inMock }) === "under-floor") return 0;
           // Time is up: submit whatever is there, once.
           if (!sent.current) {
             sent.current = true;
@@ -150,7 +171,7 @@ function PartPanel({
     // onSubmit is recreated every render by design; the ref guard is what makes
     // a single submission safe, so it is deliberately not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running]);
+  }, [running, round]);
 
   const words = countWords(value); // RR-460: a word must contain a letter or a digit
   const low = left <= 30;
@@ -190,6 +211,7 @@ function PartPanel({
       <textarea
         value={value}
         autoFocus
+        readOnly={outcome === "under-floor"}
         onChange={(e) => onChange(e.target.value)}
         rows={8}
         placeholder="Write your response…"
@@ -215,6 +237,11 @@ function PartPanel({
         </button>
       </div>
       {blocked && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
+      {outcome === "under-floor" && attemptId && (
+        <div className="mt-4">
+          <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />
+        </div>
+      )}
     </div>
   );
 }

@@ -4,18 +4,9 @@
 
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { hasPaidAccess } from "@/lib/billing/plans";
-import { hasPracticeAccess } from "@/lib/billing/free-access";
 import { FreeTimeBanner } from "@/components/FreeTimeBanner";
-import type { DetSkill } from "@/lib/det/types";
-
-/** RR-397: inside the free 48 hours from sign-up (no card), the AI-rated Writing and Speaking tasks open too; the submit
- *  routes hold them to 1 AI-scored Writing + 1 AI-scored Speaking (aiGate). Interactive Listening and the mock stay Pro. */
-const OPEN_IN_FREE_48: DetSkill[] = ["WRITING", "SPEAKING"];
-function mayStart(def: { scoringMode: string; skill: DetSkill }, user: Parameters<typeof hasPracticeAccess>[0]): boolean {
-  if (def.scoringMode !== "AI") return true;
-  return OPEN_IN_FREE_48.includes(def.skill) ? hasPracticeAccess(user) : hasPaidAccess(user);
-}
+// RR-397 rule (the free 48 hours open Writing + Speaking AI; Interactive Listening and the mock stay Pro). RR-465: shared with "Next item".
+import { mayStart } from "@/lib/billing/may-start";
 import { startSession } from "@/lib/det/session";
 import { taskBySlug } from "@/lib/det/registry";
 import { SKILL_SUBSCORE, SUBSCORE_LABEL } from "@/lib/det/types";

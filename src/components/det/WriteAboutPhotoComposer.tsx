@@ -14,6 +14,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
+import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
+import { TIME_UP_FLOOR_LINE, timeUpOutcome } from "@/lib/det/time-up";
 
 export function WriteAboutPhotoComposer({
   attemptId,
@@ -33,7 +35,8 @@ export function WriteAboutPhotoComposer({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
-  const startedAt = useState(() => Date.now())[0];
+  // RR-465: "Try again" restarts the clock, so the start time can be reset.
+  const [startedAt, setStartedAt] = useState(() => Date.now());
   const wordCount = useMemo(() => countWords(text), [text]);
   // RR-419 (DET-16): the guide sets no word minimum, so none is shown or enforced here.
   void minWords;
@@ -42,6 +45,14 @@ export function WriteAboutPhotoComposer({
   // RR-419: the official time is 1 minute. When it is over the text is locked (nothing is sent without the learner pressing Submit,
   // because this is the AI-rated task).
   const [left, setLeft] = useState(60);
+  // RR-465: at zero under the floor the learner is never stuck: the honest line with "Try again" / "Next item" (never in the mock).
+  const inMock = useInMock();
+  const outcome = timeUpOutcome({ secondsLeft: left, text, inMock });
+  const tryAgain = () => {
+    setStartedAt(Date.now());
+    setLeft(60);
+    setError(null);
+  };
   useEffect(() => {
     const t = setInterval(() => {
       const s = Math.max(0, 60 - Math.floor((Date.now() - startedAt) / 1000));
@@ -92,7 +103,7 @@ export function WriteAboutPhotoComposer({
       <div className="flex items-start justify-between gap-4">
         <p className="text-sm text-almi-text">{prompt}</p>
         <span className="shrink-0 text-xs font-semibold text-almi-text-muted" aria-live="polite">
-          {left > 0 ? `0:${String(left).padStart(2, "0")} left` : "Time is up: submit what you wrote"}
+          {left > 0 ? `0:${String(left).padStart(2, "0")} left` : outcome === "under-floor" ? TIME_UP_FLOOR_LINE : "Time is up: submit what you wrote"}
         </span>
       </div>
 
@@ -139,6 +150,8 @@ export function WriteAboutPhotoComposer({
         </div>
       )}
       {error && <p className="text-sm font-medium text-almi-coral-deep">{error}</p>}
+
+      {outcome === "under-floor" && <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />}
 
       <button
         type="button"
