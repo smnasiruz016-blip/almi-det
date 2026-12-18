@@ -28,6 +28,8 @@ import { useRouter } from "next/navigation";
 import type { ILView, ILTurnView, ILSummarizeView } from "@/lib/det/il-stages";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
+import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
+import { timeUpOutcome } from "@/lib/det/time-up";
 
 export type { ILView };
 
@@ -149,7 +151,7 @@ export function InteractiveListeningComposer({
       )}
 
       {view.current?.kind === "summarize" && (
-        <SummarizeStage summarize={view.current} busy={busy} onSubmit={finish} />
+        <SummarizeStage attemptId={attemptId} summarize={view.current} busy={busy} onSubmit={finish} />
       )}
 
       {error && <p className="text-sm font-medium text-almi-coral-deep">{error}</p>}
@@ -450,10 +452,12 @@ function ConversationSoFar({ history, youAre, speaker }: { history: ILView["hist
 // ---------------------------------------------------------------- Stage C ---
 
 function SummarizeStage({
+  attemptId,
   summarize,
   busy,
   onSubmit,
 }: {
+  attemptId: string;
   summarize: ILSummarizeView;
   busy: boolean;
   onSubmit: (summary: string) => void | Promise<void>;
@@ -475,12 +479,23 @@ function SummarizeStage({
 
   const textRef = useRef(text);
   textRef.current = text;
+  // RR-465: at zero under the floor (practice only) nothing is sent: the honest line with "Try again" / "Next item".
+  const inMock = useInMock();
+  const inMockRef = useRef(inMock);
+  inMockRef.current = inMock;
+  const [round, setRound] = useState(0);
+  const outcome = timeUpOutcome({ secondsLeft: left, text, inMock });
+  const tryAgain = () => {
+    setLeft(summarize.seconds);
+    setRound((r) => r + 1);
+  };
 
   useEffect(() => {
     const id = setInterval(() => {
       setLeft((s) => {
         if (s <= 1) {
           clearInterval(id);
+          if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return 0;
           submit(textRef.current);
           return 0;
         }
@@ -488,7 +503,7 @@ function SummarizeStage({
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [submit]);
+  }, [submit, round]);
 
   const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = left <= 15;
@@ -512,6 +527,7 @@ function SummarizeStage({
       <textarea
         value={text}
         autoFocus
+        readOnly={outcome === "under-floor"}
         onChange={(e) => setText(e.target.value)}
         rows={6}
         placeholder="Write what the conversation was about, in your own words…"
@@ -532,6 +548,11 @@ function SummarizeStage({
         </button>
       </div>
       {belowAiFloor(text) && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
+      {outcome === "under-floor" && (
+        <div className="mt-4">
+          <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />
+        </div>
+      )}
     </div>
   );
 }

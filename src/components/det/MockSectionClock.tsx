@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MOCK_TIME_UP_EVENT, type MockTimeUpDetail } from "@/components/det/useMockTimeUp";
+import { InMockContext } from "@/components/det/TimeUpUnderFloor";
 
 export const TIME_UP_LINE = "Time is up for this section";
 export const AWAY_LINE = "Time ran out for this section while you were away";
@@ -101,7 +102,8 @@ export function MockSection({
         </p>
       )}
       <fieldset disabled={locked} aria-disabled={locked} className="m-0 min-w-0 border-0 p-0">
-        {children}
+        {/* RR-465: the composers' own practice time-up panel ("Try again" / "Next item") never shows inside the mock. */}
+        <InMockContext.Provider value={true}>{children}</InMockContext.Provider>
       </fieldset>
     </div>
   );

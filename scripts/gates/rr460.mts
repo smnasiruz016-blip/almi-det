@@ -138,7 +138,9 @@ function rules(): Result[] {
   if (registry && freePart) {
     const T = registry.DET_TASKS;
     const page = S("src/app/(app)/practice/[task]/page.tsx");
-    const mayStartRule = /if \(def\.scoringMode !== "AI"\) return true;/.test(page);
+    // RR-465: mayStart moved to src/lib/billing/may-start.ts (shared with "Next item"); the page must still use it.
+    const mayStartRule = /if \(def\.scoringMode !== "AI"\) return true;/.test(page)
+      || (/if \(def\.scoringMode !== "AI"\) return true;/.test(S("src/lib/billing/may-start.ts")) && /import \{ mayStart \} from "@\/lib\/billing\/may-start"/.test(page) && /mayStart\(def, user\)/.test(page));
     const expected = registry.TASK_ORDER.filter((t) => T[t].live && T[t].scoringMode !== "AI" && T[t].skill !== "SPEAKING").map((t) => T[t].label);
     const same = mayStartRule && expected.length === freePart.ALWAYS_FREE_TASKS.length && expected.every((l, i) => freePart!.ALWAYS_FREE_TASKS[i] === l && freePart!.FREE_PART_LINE.includes(l));
     ok("O2", same && /1 Writing and 1 Speaking/.test(freePart.FREE_PART_LINE) && /mock test are part of Pro/.test(freePart.FREE_PART_LINE),

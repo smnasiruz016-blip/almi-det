@@ -5,9 +5,11 @@
   "description": "AlmiDET — AI-powered Duolingo English Test practice (10–160 scale, four subscores) in the AlmiWorld family. Separate product (almidet.almiworld.com). Original content — never copied from Duolingo.",
   "scripts": {
     "dev": "next dev",
-    "build": "tsx scripts/gates/rr460.mts && prisma generate && npm run gate:all && prisma migrate deploy && next build",
+    "build": "tsx scripts/gates/rr460.mts && tsx scripts/gates/rr465-det-timeup.mts && prisma generate && npm run gate:all && prisma migrate deploy && next build",
     "gate:rr460": "tsx scripts/gates/rr460.mts",
     "gate:rr460:red": "tsx scripts/gates/rr460.mts --red=all",
+    "gate:rr465": "tsx scripts/gates/rr465-det-timeup.mts",
+    "gate:rr465:red": "tsx scripts/gates/rr465-det-timeup.mts --red=all",
     "start": "next start",
     "gate:all": "tsx scripts/gates/all.mts",
     "gate:one": "tsx scripts/gates/all.mts",

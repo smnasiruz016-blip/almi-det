@@ -18,6 +18,8 @@ import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt
 import type { WSView } from "@/lib/det/tasks/writing-sample";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
+import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
+import { timeUpOutcome } from "@/lib/det/time-up";
 
 export type { WSView };
 
@@ -40,8 +42,19 @@ export function WritingSampleComposer({
   const sent = useRef(false);
   const textRef = useRef(text);
   textRef.current = text;
+  // RR-465: at zero under the floor (practice only) nothing is sent: the honest line with "Try again" / "Next item".
+  const inMock = useInMock();
+  const inMockRef = useRef(inMock);
+  inMockRef.current = inMock;
+  const [round, setRound] = useState(0);
+  const outcome = phase === "write" ? timeUpOutcome({ secondsLeft: left, text, inMock }) : "running";
+  const tryAgain = () => {
+    setLeft(view.writeSeconds);
+    setRound((r) => r + 1);
+  };
 
   useEffect(() => {
+    if (phase === "write" && left <= 0) return; // stopped at zero; "Try again" restarts it (round)
     const id = setInterval(() => {
       setLeft((s) => {
         if (s > 1) return s - 1;
@@ -50,6 +63,7 @@ export function WritingSampleComposer({
           setPhase("write");
           return view.writeSeconds;
         }
+        if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return 0;
         if (!sent.current) {
           sent.current = true;
           finish({ text: textRef.current });
@@ -58,7 +72,9 @@ export function WritingSampleComposer({
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [phase, view.writeSeconds, finish]);
+    // `left` is read only to skip a stopped clock; it is deliberately not a dependency (the clock would restart every second).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, view.writeSeconds, finish, round]);
 
   const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = phase === "write" && left <= 30;
@@ -104,6 +120,7 @@ export function WritingSampleComposer({
         <textarea
           value={text}
           disabled={phase === "prep"}
+          readOnly={outcome === "under-floor"}
           onChange={(e) => setText(e.target.value)}
           rows={10}
           placeholder={phase === "prep" ? "Read the prompt first…" : "Write your response…"}
@@ -131,6 +148,7 @@ export function WritingSampleComposer({
       </div>
 
       {phase === "write" && belowAiFloor(text) && <p className="text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
+      {outcome === "under-floor" && <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />}
       {error && <p className="text-sm font-medium text-almi-coral-deep">{error}</p>}
     </div>
   );
