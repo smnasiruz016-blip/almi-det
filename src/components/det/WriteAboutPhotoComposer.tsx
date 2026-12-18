@@ -12,11 +12,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-
-function countWords(text: string): number {
-  const t = text.trim();
-  return t ? t.split(/\s+/).length : 0;
-}
+import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 
 export function WriteAboutPhotoComposer({
   attemptId,
@@ -40,7 +37,8 @@ export function WriteAboutPhotoComposer({
   const wordCount = useMemo(() => countWords(text), [text]);
   // RR-419 (DET-16): the guide sets no word minimum, so none is shown or enforced here.
   void minWords;
-  const ready = wordCount >= 1;
+  // RR-460: Submit asks for AI feedback, so it opens at AlmiDET's real-words floor (the server checks it too).
+  const ready = !belowAiFloor(text);
   // RR-419: the official time is 1 minute. When it is over the text is locked (nothing is sent without the learner pressing Submit,
   // because this is the AI-rated task).
   const [left, setLeft] = useState(60);
@@ -52,6 +50,9 @@ export function WriteAboutPhotoComposer({
     }, 500);
     return () => clearInterval(t);
   }, [startedAt]);
+
+  // RR-460: in the mock, when the section's time is up, what is written is sent (the server records "too short" under the floor).
+  useMockTimeUp(() => (submitting ? undefined : submit()));
 
   async function submit() {
     setSubmitting(true);
@@ -125,6 +126,7 @@ export function WriteAboutPhotoComposer({
           </span>
           <span className="text-almi-text-muted">Describe what is happening, in full sentences.</span>
         </div>
+        {!ready && <p className="mt-1 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
       </div>
 
       {upgrade && (

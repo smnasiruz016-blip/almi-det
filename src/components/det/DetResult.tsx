@@ -17,6 +17,7 @@ import type { TaskDef } from "@/lib/det/registry";
 import { DET_TASKS } from "@/lib/det/registry";
 import { SubscoreRanges } from "@/components/det/SubscoreRanges";
 import { ModelAnswers } from "@/components/det/ModelAnswers";
+import { countWords, hadNoRating, isNoAnswerFeedback, isTooShortFeedback } from "@/lib/det/words";
 import {
   readAndSelectPayloadSchema,
   readAndSelectResponseSchema,
@@ -456,7 +457,7 @@ function WritingRubricReview({
   attempt: DetAttempt;
 }) {
   const fb = attempt.feedback as WritingFeedback | null;
-  const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+  const words = (t: string) => countWords(t); // RR-460: a word must contain a letter or a digit
   return (
     <div className="space-y-5">
       {sections.map((s) => (
@@ -546,6 +547,17 @@ function SpeakPhotoReview({ attempt }: { attempt: DetAttempt }) {
   );
 }
 
+/** RR-460: the honest line for an attempt that got no AI rating (too short, or a mock section that closed with nothing saved). */
+function NoRatingNote({ fb }: { fb: unknown }) {
+  return (
+    <p className="rounded-lg border border-almi-bg-peach bg-almi-bg-peach/40 px-3 py-2 text-sm text-almi-text">
+      {isTooShortFeedback(fb)
+        ? `This answer had ${fb.words} real word${fb.words === 1 ? "" : "s"}. AI feedback starts at ${fb.min}, so it was not rated and no model answers are shown.`
+        : "Time ran out for this section with no answer saved, so there is nothing to rate."}
+    </p>
+  );
+}
+
 // RR-419 (DET-10): one renderer for every rated answer. The rows are the official criteria (src/lib/det/criteria.ts); feedback stored
 // before RR-419 keeps the trait names it was actually rated with.
 function TraitFeedback({
@@ -555,6 +567,8 @@ function TraitFeedback({
   skill: "WRITING" | "SPEAKING";
   fb: { strengths: string[]; improvements: string[]; overallComment: string };
 }) {
+  // RR-460: under the real-words floor no AI was called, so there is no rating to show.
+  if (isTooShortFeedback(fb)) return <NoRatingNote fb={fb} />;
   const rows = criteriaRows(fb as unknown as Record<string, unknown>, skill);
   return (
     <div className="space-y-4">
@@ -746,11 +760,13 @@ export function DetResult({
       <section className="lv-card p-6">
         <h2 className="lv-h3 lv-ink">Review</h2>
         <div className="mt-3">
-          <TaskReview item={item} attempt={attempt} />
+          {/* RR-460: a mock section closed with nothing saved has no answer to review */}
+          {isNoAnswerFeedback(attempt.feedback) ? <NoRatingNote fb={attempt.feedback} /> : <TaskReview item={item} attempt={attempt} />}
         </div>
       </section>
 
-      <ModelAnswers taskType={attempt.taskType} title={item.title} itemId={item.id} />
+      {/* RR-460: model answers only after the learner's own answer reached the real-words floor and was rated */}
+      {!hadNoRating(attempt.feedback) && <ModelAnswers taskType={attempt.taskType} title={item.title} itemId={item.id} />}
 
       {variant === "single" && (
         <>

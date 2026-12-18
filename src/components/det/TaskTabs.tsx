@@ -81,7 +81,7 @@ export function TaskTabs({ cards, initial = "READING" }: { cards: TaskCard[]; in
         {tab === "EXTRA" && (
           <p className="mb-4 text-sm text-almi-text">
             These two are not part of the 2026 Duolingo English Test. They stay here as extra speaking practice and never
-            appear in a full-length practice test.
+            appear in the mock test.
           </p>
         )}
         <ul className="grid gap-4 md:grid-cols-2">

@@ -16,6 +16,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt";
 import type { WSView } from "@/lib/det/tasks/writing-sample";
+import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 
 export type { WSView };
 
@@ -58,8 +60,14 @@ export function WritingSampleComposer({
     return () => clearInterval(id);
   }, [phase, view.writeSeconds, finish]);
 
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = phase === "write" && left <= 30;
+  // RR-460: in the mock, when the section's time is up, what is written is sent once.
+  useMockTimeUp(() => {
+    if (sent.current) return;
+    sent.current = true;
+    return finish({ text: textRef.current });
+  });
 
   return (
     <div className="space-y-6">
@@ -114,7 +122,7 @@ export function WritingSampleComposer({
               sent.current = true;
               finish({ text });
             }}
-            disabled={busy || phase === "prep"}
+            disabled={busy || phase === "prep" || belowAiFloor(text)}
             className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep disabled:opacity-60"
           >
             {busy ? "Checking…" : "Submit"}
@@ -122,6 +130,7 @@ export function WritingSampleComposer({
         </div>
       </div>
 
+      {phase === "write" && belowAiFloor(text) && <p className="text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
       {error && <p className="text-sm font-medium text-almi-coral-deep">{error}</p>}
     </div>
   );

@@ -29,7 +29,7 @@ export function DetSessionResult({
     <div className="space-y-8">
       <header>
         <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">
-          {isMock ? "Full-length practice" : "Adaptive practice"} · result
+          {isMock ? "Mock test" : "Adaptive practice"} · result
         </p>
         <h1 className="mt-1 text-2xl font-semibold text-almi-ink">Your practice estimate</h1>
         {readiness && (
@@ -67,7 +67,7 @@ export function DetSessionResult({
       <p className="rounded-xl border border-almi-bg-peach bg-almi-paper px-4 py-3 text-xs text-almi-text-muted">
         This is a practice estimate to guide your prep — not an official Duolingo English Test result.
         {isMock
-          ? " A full-length practice run rehearses the format; the real test is adaptive and scored by Duolingo."
+          ? " A mock test rehearses the format with one item of each type; the real test is longer, adaptive and scored by Duolingo."
           : " Questions adjusted to your level as you went, using our own difficulty pools — this does not reproduce Duolingo's scoring engine."}{" "}
         We show ranges, not a single number. Your real score comes only from an official test.
       </p>

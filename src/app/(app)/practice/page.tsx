@@ -160,7 +160,7 @@ export default async function PracticePage() {
             <p className="lv-muted mt-1 max-w-2xl text-base">The task types of the 2026 test, by skill, with the official time and count for each.</p>
           </div>
           <Link href="/practice/mock" className="lv-btn lv-btn-ghost lv-btn-sm text-[var(--lv-ink)]">
-            Full-length practice (Pro)
+            Mock test (Pro)
           </Link>
         </div>
         <div className="mt-6">

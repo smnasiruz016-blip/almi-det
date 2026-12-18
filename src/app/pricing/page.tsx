@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
 import { isBillingEnabled } from "@/lib/billing/plans";
+import { FREE_PART_LINE } from "@/lib/billing/free-part";
 // Family GlobalHeader + GlobalFooter come from the root layout.
 import { PricingCheckoutButton } from "./PricingCheckoutButton";
 import { Icon } from "@/lively/icons";
@@ -9,12 +10,12 @@ import { Icon } from "@/lively/icons";
 export const metadata: Metadata = {
   title: "Pricing — try free for 48 hours, no card",
   description:
-    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Honest AI feedback on writing and speaking, full-length practice, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
+    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Honest AI feedback on writing and speaking, a mock test, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
 };
 
 const FEATURES = [
-  "Honest AI feedback on every writing and speaking task, against the official criteria",
-  "Full-length practice with every task type of the 2026 test",
+  "Honest AI feedback on writing and speaking, against the official criteria",
+  "A mock test with one item of each task type of the 2026 test, every section timed",
   "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges (never one exact number)",
   "Adaptive practice that adjusts to your level",
   "Original material — never copied from Duolingo",
@@ -42,7 +43,7 @@ export default async function PricingPage({
         <h1 className="lv-h1 mx-auto mt-3 max-w-3xl text-balance">
           Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
         </h1>
-        <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">One subscription. Honest AI feedback and full-length practice. Cancel anytime.</p>
+        <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">One subscription. Honest AI feedback and a timed mock test. Cancel anytime.</p>
       </section>
       <main className="mx-auto -mt-28 w-full max-w-5xl flex-1 px-6 pb-16">
 
@@ -74,6 +75,10 @@ export default async function PricingPage({
 
         <p className="mt-10 text-center text-xs text-almi-text-muted">
           No card for the free 48 hours. When you unlock, $12 is charged at checkout and then monthly; cancel anytime from your account.
+        </p>
+        {/* RR-460: the free part, worded from what the code does (src/lib/billing/free-part.ts) */}
+        <p className="mx-auto mt-3 max-w-2xl text-center text-xs text-almi-text-muted" data-free-part>
+          {FREE_PART_LINE}
         </p>
       </main>
     </div>
