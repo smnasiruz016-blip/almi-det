@@ -23,6 +23,7 @@ import { prisma } from "@/lib/prisma";
 import { stageDriverFor } from "@/lib/det/staged-drivers";
 import { mergeStoredAnswers } from "@/lib/det/staged";
 import { loadAudio, loadPool } from "@/lib/det/projection-context";
+import { mockSubmitRefusal } from "@/lib/det/mock-close";
 
 export const runtime = "nodejs";
 
@@ -67,6 +68,9 @@ export async function POST(req: Request): Promise<NextResponse> {
       { status: 409 },
     );
   }
+  // RR-460: a mock section whose time ran out while the learner was away takes no more answers (only the explicit choice).
+  const away = await mockSubmitRefusal(attempt);
+  if (away) return NextResponse.json({ ok: false, error: `${away}.`, away: true }, { status: 409 });
 
   const parsedStep = driver.stepSchema.safeParse(envelope.step);
   if (!parsedStep.success) {

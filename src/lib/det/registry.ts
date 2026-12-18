@@ -45,7 +45,7 @@ import {
   interactiveListeningResponseSchema,
   scoreInteractiveListeningObjective,
 } from "@/lib/det/tasks/interactive-listening";
-import { evaluateConversationSummary } from "@/lib/det/tasks/interactive-listening-ai";
+import { evaluateConversationSummary, SUMMARY_POINTS_MAX } from "@/lib/det/tasks/interactive-listening-ai";
 import { readILAnswers, readILProgress } from "@/lib/det/il-stages";
 import {
   interactiveWritingPayloadSchema,
@@ -59,6 +59,7 @@ import {
   WS_MIN_WORDS,
 } from "@/lib/det/tasks/writing-sample";
 import { evaluateWriting } from "@/lib/det/tasks/writing-rater";
+import { belowAiFloor, tooShortFeedback } from "@/lib/det/words";
 import { readStoredAnswers } from "@/lib/det/staged";
 import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
 import { isIRv2, readIRRun, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
@@ -313,6 +314,22 @@ export type TaskHandler = {
    * single map lookup and never asks what kind of task it is holding.
    */
   prepareResponse?: (input: { stored: unknown; incoming: unknown }) => unknown;
+  /**
+   * RR-460: the text an AI rating would read, for the real-words floor (src/lib/det/words.ts). Declared by every handler that
+   * sends learner TEXT to the AI rater. Under the floor the handler never calls the AI (it returns a "too short" result) and
+   * the submit route asks no free-AI door for it, so nothing is spent or reserved.
+   */
+  aiFloorText?: (response: unknown) => string;
+};
+
+/** RR-460: a result under the real-words floor: no AI call, no points for the rated part, no model answers. */
+function tooShortRun(text: string, pointsMax: number) {
+  return { pointsEarned: 0, pointsMax, fraction: 0, feedback: tooShortFeedback(text) };
+}
+
+const textOf = (response: unknown, key: string): string => {
+  const v = (response as Record<string, unknown> | null)?.[key];
+  return typeof v === "string" ? v : "";
 };
 
 export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
@@ -384,10 +401,23 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
         progress: readILProgress(stored),
       };
     },
+    aiFloorText: (response) => textOf(response, "summary"),
     run: async ({ payload, response, userId }) => {
       const p = interactiveListeningPayloadSchema.parse(payload);
       const r = interactiveListeningResponseSchema.parse(response);
       const objective = scoreInteractiveListeningObjective(p, r);
+      // RR-460: under the real-words floor the summary is not sent to the AI; Parts A and B still count.
+      if (belowAiFloor(r.summary)) {
+        const short = tooShortRun(r.summary, SUMMARY_POINTS_MAX);
+        const pointsMax = objective.pointsMax + short.pointsMax;
+        return {
+          pointsEarned: objective.pointsEarned,
+          pointsMax,
+          fraction: pointsMax === 0 ? 0 : objective.pointsEarned / pointsMax,
+          detail: objective.detail,
+          feedback: short.feedback,
+        };
+      }
       const summary = await evaluateConversationSummary({
         payload: p,
         summary: r.summary,
@@ -407,9 +437,11 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
   },
   WRITE_ABOUT_THE_PHOTO: {
     mode: "AI",
+    aiFloorText: (response) => textOf(response, "text"),
     run: async ({ payload, response, userId }) => {
       const p = writeAboutPhotoPayloadSchema.parse(payload);
       const r = writeAboutPhotoResponseSchema.parse(response);
+      if (belowAiFloor(r.text)) return tooShortRun(r.text, 12); // RR-460: no AI under the real-words floor
       const s = await evaluateWriteAboutPhoto({ payload: p, response: r, userId });
       return {
         pointsEarned: s.pointsEarned,
@@ -436,9 +468,15 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
         progress: readIWProgress(stored),
       };
     },
+    aiFloorText: (response) => {
+      const t = (response as { text?: Record<string, unknown> } | null)?.text ?? {};
+      return [t.part1, t.part2].filter((x): x is string => typeof x === "string").join("\n");
+    },
     run: async ({ payload, response, userId }) => {
       const p = interactiveWritingPayloadSchema.parse(payload);
       const r = interactiveWritingResponseSchema.parse(response);
+      const both = `${r.text.part1 ?? ""}\n${r.text.part2 ?? ""}`;
+      if (belowAiFloor(both)) return tooShortRun(both, 12); // RR-460: no AI under the real-words floor (both parts together)
       const s = await evaluateWriting({
         feature: "interactive-writing.evaluate",
         pointsMax: 12,
@@ -461,9 +499,11 @@ This is a TWO-PART task (5 minutes for Part 1, then 3 minutes for Part 2): Part 
   },
   WRITING_SAMPLE: {
     mode: "AI",
+    aiFloorText: (response) => textOf(response, "text"),
     run: async ({ payload, response, userId }) => {
       const p = writingSamplePayloadSchema.parse(payload);
       const r = writingSampleResponseSchema.parse(response);
+      if (belowAiFloor(r.text)) return tooShortRun(r.text, 12); // RR-460: no AI under the real-words floor
       const s = await evaluateWriting({
         feature: "writing-sample.evaluate",
         pointsMax: 12,

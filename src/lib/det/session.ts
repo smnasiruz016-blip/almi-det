@@ -13,6 +13,7 @@ import { Prisma } from "@prisma/client";
 import type { DetDifficulty, DetTaskType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { DET_TASKS, TASK_ORDER } from "@/lib/det/registry";
+import { pickForLearner } from "@/lib/det/picker";
 
 
 // DERIVED, not hand-listed: one representative item per LIVE task type, in
@@ -53,42 +54,48 @@ function adaptDifficulty(current: DetDifficulty, fraction: number): DetDifficult
   return DIFFICULTIES[i];
 }
 
+// RR-460: the learner's sweep (src/lib/det/picker.ts). Every active item of the type is a candidate; the ones this learner was
+// served least come first, so nothing repeats until the whole bank of the type has been served to them. Before RR-460 this drew
+// Math.random() from the difficulty pool and only excluded the current session's items.
 async function pickItemId(
+  userId: string,
   taskType: DetTaskType,
   difficulty: DetDifficulty,
   excludeIds: string[] = [],
   genre?: IRGenre,
 ): Promise<string | null> {
-  const notIn = excludeIds.length ? { id: { notIn: excludeIds } } : {};
-  // A genre (mock Interactive Reading) is asked for first; if no active item is
-  // tagged with it (e.g. before the RR-419 content is written), fall through to
-  // the ordinary pools rather than stranding the mock.
-  if (genre) {
-    const tagged = await prisma.detItem.findMany({
-      where: { taskType, active: true, payload: { path: ["genre"], equals: genre }, ...notIn },
-      select: { id: true },
-    });
-    if (tagged.length) return tagged[Math.floor(Math.random() * tagged.length)].id;
-  }
-  // Prefer the difficulty pool, then any unused item, then anything at all.
-  let pool = await prisma.detItem.findMany({
-    where: { taskType, active: true, difficulty, ...notIn },
-    select: { id: true },
+  const items = await prisma.detItem.findMany({
+    where: { taskType, active: true },
+    select: { id: true, difficulty: true },
   });
-  if (pool.length === 0) {
-    pool = await prisma.detItem.findMany({
-      where: { taskType, active: true, ...notIn },
-      select: { id: true },
-    });
-  }
-  if (pool.length === 0) {
-    pool = await prisma.detItem.findMany({
-      where: { taskType, active: true },
-      select: { id: true },
-    });
-  }
-  if (pool.length === 0) return null;
-  return pool[Math.floor(Math.random() * pool.length)].id;
+  if (items.length === 0) return null;
+  // A genre (mock Interactive Reading) is preferred among the least-served items; if no active item is tagged with it, the
+  // ordinary pools are used rather than stranding the mock.
+  const tagged = genre
+    ? new Set(
+        (
+          await prisma.detItem.findMany({
+            where: { taskType, active: true, payload: { path: ["genre"], equals: genre } },
+            select: { id: true },
+          })
+        ).map((t) => t.id),
+      )
+    : new Set<string>();
+  const counts = await prisma.detAttempt.groupBy({
+    by: ["itemId"],
+    where: { userId, taskType },
+    _count: { _all: true },
+  });
+  const served = new Map<string, number>(counts.map((c) => [c.itemId, c._count._all]));
+  // The current session's own items are never served twice in it, even before a round is complete.
+  for (const id of excludeIds) served.set(id, (served.get(id) ?? 0) + 1_000_000);
+  return pickForLearner({
+    userId,
+    candidates: items.map((i) => ({ id: i.id, difficulty: i.difficulty, genre: tagged.has(i.id) ? genre : null })),
+    served,
+    difficulty,
+    genre,
+  });
 }
 
 async function pickAdaptiveStart(
@@ -117,7 +124,7 @@ async function createStepAttempt(params: {
   excludeIds?: string[];
   genre?: IRGenre;
 }): Promise<boolean> {
-  const itemId = await pickItemId(params.taskType, params.difficulty, params.excludeIds ?? [], params.genre);
+  const itemId = await pickItemId(params.userId, params.taskType, params.difficulty, params.excludeIds ?? [], params.genre);
   if (!itemId) return false;
   await prisma.detAttempt.create({
     data: {

@@ -29,6 +29,7 @@ import {
 import { stageDriverFor } from "@/lib/det/staged-drivers";
 import { mergeStoredAnswers, readStageProgress } from "@/lib/det/staged";
 import { speakingTaskFor, speakingTaskTypes } from "@/lib/det/speaking-tasks";
+import { mockSubmitRefusal } from "@/lib/det/mock-close";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -64,6 +65,9 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (attempt.status === "SCORED") {
     return NextResponse.json({ ok: true, alreadyScored: true });
   }
+  // RR-460: a mock section whose time ran out while the learner was away is never submitted silently.
+  const away = await mockSubmitRefusal(attempt);
+  if (away) return NextResponse.json({ ok: false, error: `${away}.`, away: true }, { status: 409 });
 
   const task = speakingTaskFor(attempt.taskType);
   if (!task) {

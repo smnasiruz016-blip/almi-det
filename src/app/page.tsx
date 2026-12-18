@@ -6,6 +6,7 @@ import { formatRange } from "@/lib/det/scale";
 import { SKILL_STYLE } from "@/lib/det/skill-style";
 import { HOW_THE_DET_WORKS } from "@/lib/det/official-facts";
 import { taskCards } from "@/lib/det/task-cards";
+import { FREE_PART_LINE } from "@/lib/billing/free-part";
 import { TaskTabs } from "@/components/det/TaskTabs";
 // RR-421: the lively kit
 import { LiveGauge } from "@/lively/LiveGauge";
@@ -36,7 +37,7 @@ const BENEFITS = [
   { title: "Honest ranges", detail: "Each subscore is a practice range on the 10–160 scale. We never turn practice into one exact number." },
   { title: "The 2026 task shapes", detail: "Task types follow the DET Question Guide (2026): the same steps, times and order, in our own content." },
   { title: "Model answers at 3 levels", detail: "Writing tasks show an AlmiDET model answer at about 130+, 110 and 85 after you submit, so you can see the difference." },
-  { title: "Free audio", detail: "Listening clips are recorded once in advance, so playing them never costs you anything extra." },
+  { title: "Free audio", detail: "Listening clips are made once in advance with computer voices, so playing them never costs you anything extra." },
 ] as const;
 
 const STEPS = [
@@ -50,6 +51,7 @@ const PRICING_LINES = [
   "Auto-marked reading and listening tasks",
   "AI feedback on writing and speaking against the official criteria",
   "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges",
+  FREE_PART_LINE, // RR-460: the free part, worded from what the code does (src/lib/billing/free-part.ts)
   "Try free for 48 hours, no card. Then $12/month. Cancel anytime.",
 ] as const;
 

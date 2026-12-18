@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 
 export type ClientToken =
   | { kind: "text"; text: string }
@@ -60,6 +61,9 @@ export function ReadAndCompleteComposer({
     const clean = value.replace(/[^A-Za-z]/g, "").slice(0, max);
     setFilled((prev) => ({ ...prev, [id]: clean }));
   }
+
+  // RR-460: in the mock, when the section's time is up, the answers given so far are sent once.
+  useMockTimeUp(() => submit());
 
   async function submit() {
     if (sent.current) return;

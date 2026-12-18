@@ -72,5 +72,10 @@ jobs:
       - name: RR-421 design sabotage
         run: node scripts/rr421/sabotage-design.mjs
 
+      # RR-460: header by sign-in state, honest claims and free part, mock countdown, word rule + AI floor, picker, attempts;
+      # GREEN on the tree, then every injected fault must turn its own rule RED (no DB, no network, no AI)
+      - name: RR-460 gate
+        run: npx tsx scripts/gates/rr460.mts && npx tsx scripts/gates/rr460.mts --red=all
+
       - name: Content gates
         run: npm run gate:all

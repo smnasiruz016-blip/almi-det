@@ -18,6 +18,7 @@
 import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
+import { countWords } from "@/lib/det/words";
 import { RATER_CRITERIA_LINES } from "@/lib/det/criteria";
 import type {
   WriteAboutPhotoPayload,
@@ -115,7 +116,7 @@ export async function evaluateWriteAboutPhoto(args: {
 }): Promise<AiScore> {
   const { payload, response, userId } = args;
   const text = response.text.trim();
-  const wordCount = text ? text.split(/\s+/).length : 0;
+  const wordCount = countWords(text); // RR-460: a word must contain a letter or a digit
 
   const userMessage = `PHOTO (description, original to AlmiDET): ${payload.imageAlt}
 TASK: Describe the photo. The candidate had one minute to write.

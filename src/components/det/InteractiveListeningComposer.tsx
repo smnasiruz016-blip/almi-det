@@ -26,6 +26,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ILView, ILTurnView, ILSummarizeView } from "@/lib/det/il-stages";
+import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 
 export type { ILView };
 
@@ -454,7 +456,7 @@ function SummarizeStage({
 }: {
   summarize: ILSummarizeView;
   busy: boolean;
-  onSubmit: (summary: string) => void;
+  onSubmit: (summary: string) => void | Promise<void>;
 }) {
   const [text, setText] = useState("");
   const [left, setLeft] = useState(summarize.seconds);
@@ -466,7 +468,7 @@ function SummarizeStage({
     (value: string) => {
       if (sent.current) return;
       sent.current = true;
-      onSubmit(value);
+      return onSubmit(value);
     },
     [onSubmit],
   );
@@ -488,8 +490,10 @@ function SummarizeStage({
     return () => clearInterval(id);
   }, [submit]);
 
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = left <= 15;
+  // RR-460: in the mock, when the section's time is up, the summary written so far is sent once.
+  useMockTimeUp(() => submit(textRef.current));
 
   return (
     <div className={CARD}>
@@ -521,12 +525,13 @@ function SummarizeStage({
         <button
           type="button"
           onClick={() => submit(text)}
-          disabled={busy}
+          disabled={busy || belowAiFloor(text)}
           className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep disabled:opacity-60"
         >
           {busy ? "Checking…" : "Submit"}
         </button>
       </div>
+      {belowAiFloor(text) && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
     </div>
   );
 }

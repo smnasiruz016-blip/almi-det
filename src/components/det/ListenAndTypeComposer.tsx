@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { formatClock } from "@/components/det/useStagedAttempt";
 
 /** RR-419 · the official time for one sentence (DET Question Guide 2026): 1 minute. What is typed when it runs out is sent. */
@@ -56,6 +57,9 @@ export function ListenAndTypeComposer({
       () => setAudioError(true),
     );
   }
+
+  // RR-460: in the mock, when the section's time is up, the answers given so far are sent once.
+  useMockTimeUp(() => submit());
 
   async function submit() {
     if (sent.current) return;

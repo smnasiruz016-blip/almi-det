@@ -21,6 +21,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt";
 import type { IWView, IWPartView } from "@/lib/det/tasks/interactive-writing";
+import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
+import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 
 export type { IWView };
 
@@ -40,6 +42,19 @@ export function InteractiveWritingComposer({
   const [part2, setPart2] = useState(initialView.part2?.text ?? "");
 
   const onPart2 = view.part2 !== null;
+
+  // RR-460: in the mock, when the section's time is up, what is written is saved and sent: Part 1 is locked in (the server then
+  // closes the section with it), or Part 2 is saved and both parts are submitted.
+  useMockTimeUp(async () => {
+    if (!view.part1.locked) {
+      await advance({ kind: "part", key: "part1", text: part1 });
+      return;
+    }
+    if (view.part2) {
+      await advance({ kind: "part", key: "part2", text: part2 });
+      await finish({ text: { part2 } });
+    }
+  });
 
   return (
     <div className="space-y-6">
@@ -73,6 +88,7 @@ export function InteractiveWritingComposer({
           running
           label="Part 2"
           submitLabel="Submit both parts"
+          blocked={belowAiFloor(`${view.part1.text}\n${part2}`)}
           onSubmit={async () => {
             // Save Part 2 through the same stage route first, so a network
             // failure on submit does not lose what was written; then score.
@@ -96,6 +112,7 @@ function PartPanel({
   label,
   submitLabel,
   onSubmit,
+  blocked,
 }: {
   part: IWPartView;
   value: string;
@@ -105,6 +122,8 @@ function PartPanel({
   label: string;
   submitLabel: string;
   onSubmit: () => void;
+  /** RR-460: the final submit asks for AI feedback, so it waits for the real-words floor (both parts together). */
+  blocked?: boolean;
 }) {
   const [left, setLeft] = useState(part.seconds);
   const sent = useRef(false);
@@ -133,7 +152,7 @@ function PartPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
-  const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+  const words = countWords(value); // RR-460: a word must contain a letter or a digit
   const low = left <= 30;
 
   if (part.locked) {
@@ -189,12 +208,13 @@ function PartPanel({
             sent.current = true;
             onSubmit();
           }}
-          disabled={busy}
+          disabled={busy || Boolean(blocked)}
           className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep disabled:opacity-60"
         >
           {busy ? "Saving…" : submitLabel}
         </button>
       </div>
+      {blocked && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
     </div>
   );
 }

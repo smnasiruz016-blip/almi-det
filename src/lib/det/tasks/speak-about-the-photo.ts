@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
+import { countWords } from "@/lib/det/words";
 import type {
   SpeakAboutPhotoPayload,
   SpeakAboutPhotoResponse,
@@ -96,7 +97,7 @@ export async function evaluateSpeakAboutPhoto(args: {
 }): Promise<AiScore> {
   const { payload, response, userId } = args;
   const transcript = response.transcript.trim();
-  const wordCount = transcript ? transcript.split(/\s+/).length : 0;
+  const wordCount = countWords(transcript); // RR-460: a word must contain a letter or a digit
 
   const userMessage = `SCENE (description, original to AlmiDET): ${payload.imageAlt}
 TASK: Speak about the scene for up to ${payload.speakSeconds} seconds.

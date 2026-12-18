@@ -20,6 +20,8 @@ import {
   startOfDay,
 } from "@/lib/det/speaking";
 import { isSpeakingTask, speakingTaskFor, speakingTaskTypes } from "@/lib/det/speaking-tasks";
+import { belowAiFloor } from "@/lib/det/words";
+import { mockSubmitRefusal } from "@/lib/det/mock-close";
 
 export const runtime = "nodejs";
 
@@ -75,6 +77,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (attempt.status === "SCORED") {
     return NextResponse.json({ ok: true, alreadyScored: true });
   }
+  // RR-460: a mock section whose time ran out while the learner was away is never submitted silently (the page offers
+  // "Submit what I had" / "Start this section again" instead, through /api/det/mock/close).
+  const away = await mockSubmitRefusal(attempt);
+  if (away) return NextResponse.json({ ok: false, error: `${away}.`, away: true }, { status: 409 });
 
   const def = DET_TASKS[attempt.taskType];
   const handler = DET_HANDLERS[attempt.taskType];
@@ -129,8 +135,15 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
   }
 
+  // RR-460: the real-words floor, checked on the server BEFORE any free-AI door. Under it the handler calls no AI (it records a
+  // "too short" result), so no free AI use is reserved or counted for it. Pure: prepareResponse only merges stored + posted.
+  const floorText = handler.aiFloorText?.(
+    handler.prepareResponse ? handler.prepareResponse({ stored: attempt.response, incoming: responseValue }) : responseValue,
+  );
+  const underFloor = floorText !== undefined && belowAiFloor(floorText);
+
   // AI feedback is a paid feature; objective auto-marking is free practice.
-  if (handler.mode === "AI" && !aiAdmitted) {
+  if (handler.mode === "AI" && !aiAdmitted && !(underFloor && def.skill === "WRITING")) {
     if (def.skill === "WRITING") {
       // RR-397: paid users as before; a free account inside its 48 hours (no card), with a verified email, gets ONE
       // AI-scored Writing, within today's free-AI budget. "Used" = a Writing attempt the account already had SCORED.
@@ -141,7 +154,8 @@ export async function POST(req: Request): Promise<NextResponse> {
         );
       }
       const gate = await aiGate(user, "WRITING", () =>
-        prisma.detAttempt.count({ where: { userId: user.id, taskType: { in: AI_WRITING_TYPES }, status: "SCORED" } }),
+        // RR-460: only attempts that actually received an AI rating (a "too short" result has no aiModel) count as used
+        prisma.detAttempt.count({ where: { userId: user.id, taskType: { in: AI_WRITING_TYPES }, status: "SCORED", aiModel: { not: null } } }),
       );
       if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
       releaseFree = gate.release;

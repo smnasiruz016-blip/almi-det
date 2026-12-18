@@ -21,6 +21,7 @@
 import { z } from "zod";
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
+import { countWords } from "@/lib/det/words";
 import { LEVEL_VALUE, extractJson } from "@/lib/det/tasks/write-about-the-photo";
 import { RATER_CRITERIA_LINES, WRITING_CRITERIA, WRITING_RATED_KEYS } from "@/lib/det/criteria";
 
@@ -94,7 +95,7 @@ export async function evaluateWriting(args: {
 }): Promise<WritingScore> {
   const { feature, pointsMax, reference, context, sections, minTotalWords, userId } = args;
 
-  const wordsIn = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+  const wordsIn = (s: string) => countWords(s); // RR-460: a word must contain a letter or a digit
   const totalWords = sections.reduce((n, s) => n + wordsIn(s.text), 0);
 
   const userMessage = `${context}

@@ -17,6 +17,7 @@
 
 import { getAnthropicClient, recordCost } from "@/lib/ai/anthropic-client";
 import { MODELS } from "@/lib/ai/models";
+import { countWords } from "@/lib/det/words";
 import {
   traitFeedbackSchema,
   LEVEL_VALUE,
@@ -67,7 +68,7 @@ export async function evaluateConversationSummary(args: {
 }): Promise<SummaryScore> {
   const { payload, userId } = args;
   const text = args.summary.trim();
-  const wordCount = text ? text.split(/\s+/).length : 0;
+  const wordCount = countWords(text); // RR-460: a word must contain a letter or a digit
 
   const userMessage = `CONVERSATION (original to AlmiDET)
 Setting: ${payload.scenario.setting}

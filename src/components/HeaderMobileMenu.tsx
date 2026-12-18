@@ -6,10 +6,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PRODUCT_NAV, GET_STARTED_HREF } from "./GlobalHeader";
+import { GET_STARTED_HREF, GET_STARTED_LABEL, navFor } from "./header-nav";
+import { useSignedIn } from "./useSignedIn";
 
 export function HeaderMobileMenu() {
   const [open, setOpen] = useState(false);
+  const signedIn = useSignedIn(); // RR-460: the same links as the desktop header, by sign-in state
 
   useEffect(() => {
     if (!open) return;
@@ -73,7 +75,7 @@ export function HeaderMobileMenu() {
           {/* RR-398: the AlmiWorld family links live in the AlmiWorld bar above (its own "AlmiWorld ☰" menu); this menu holds
               AlmiDET's own actions. It opens below the bar + header (112px), so the close button is never covered. */}
           <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-lg">
-            {PRODUCT_NAV.map((item) => (
+            {navFor(signedIn).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -83,14 +85,16 @@ export function HeaderMobileMenu() {
                 {item.label}
               </Link>
             ))}
-            <Link
-              href={GET_STARTED_HREF}
-              onClick={() => setOpen(false)}
-              className="mt-3 inline-flex min-h-[48px] items-center justify-center rounded-pill bg-almi-coral px-5 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep"
-              style={{ borderRadius: 9999 }}
-            >
-              Start practicing free
-            </Link>
+            {signedIn ? null : (
+              <Link
+                href={GET_STARTED_HREF}
+                onClick={() => setOpen(false)}
+                className="mt-3 inline-flex min-h-[48px] items-center justify-center rounded-pill bg-almi-coral px-5 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep"
+                style={{ borderRadius: 9999 }}
+              >
+                {GET_STARTED_LABEL}
+              </Link>
+            )}
           </nav>
         </div>
       )}
