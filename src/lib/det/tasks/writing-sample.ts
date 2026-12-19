@@ -25,6 +25,8 @@ export const writingSamplePayloadSchema = z.object({
   topic: z.string().min(1),
   prompt: z.string().min(1),
   targetWords: z.string().min(1),
+  /** RR-476: set only on an item kept as extra practice under this type (src/lib/det/variants.ts). */
+  variant: z.literal("read-then-write").optional(),
   rubric: z.object({
     traits: z.array(z.string().min(1)).min(1),
     reference: z.string().min(1),
@@ -48,6 +50,10 @@ export const WS_WRITE_SECONDS = 300;
  */
 export const WRITING_SAMPLE_NOTE =
   "In the real test this sample is scored for Writing (content, discourse coherence, grammar, lexis) and is also sent to the schools you share your results with. Here it is rated the same way, as practice.";
+
+/** RR-476: the note on a Read, Then Write item. It is not in the 2026 test, so the Writing Sample note above would be false on it. */
+export const READ_THEN_WRITE_NOTE =
+  "Extra practice: retired format. Read, Then Write is not in the 2026 test. It is rated here with the writing criteria, as practice.";
 
 /** Under this many words the response is treated as under-length by the rater.
  *  The projected `targetWords` is free text for the taker ("100–130+"); this is
@@ -86,6 +92,6 @@ export function projectWSView(raw: unknown): WSView {
     targetWords: p.targetWords,
     prepSeconds: WS_PREP_SECONDS,
     writeSeconds: WS_WRITE_SECONDS,
-    practiceNote: WRITING_SAMPLE_NOTE,
+    practiceNote: p.variant === "read-then-write" ? READ_THEN_WRITE_NOTE : WRITING_SAMPLE_NOTE,
   };
 }

@@ -8,6 +8,9 @@ import { HOW_THE_DET_WORKS } from "@/lib/det/official-facts";
 import { taskCards } from "@/lib/det/task-cards";
 import { FREE_PART_LINE } from "@/lib/billing/free-part";
 import { TaskTabs } from "@/components/det/TaskTabs";
+import { SignedOutOnly } from "@/components/SignedOutOnly";
+import { liveCounts } from "@/lib/det/live-counts";
+import { isAlwaysFree } from "@/lib/det/always-free";
 // RR-421: the lively kit
 import { LiveGauge } from "@/lively/LiveGauge";
 import { Reveal } from "@/lively/Reveal";
@@ -41,14 +44,14 @@ const BENEFITS = [
 ] as const;
 
 const STEPS = [
-  { n: 1, title: "Practice", detail: "Pick a task type, or let the dashboard suggest your next one." },
+  { n: 1, title: "Practice", detail: "Start a Reading or Listening task at once, no account needed, or sign up and let the dashboard suggest your next one." },
   { n: 2, title: "Honest feedback", detail: "Objective tasks are marked at once; writing and speaking get rated against the official criteria." },
   { n: 3, title: "Track your progress", detail: "Your four subscore ranges, a target score and date, and what to practice next." },
 ] as const;
 
 const PRICING_LINES = [
-  "Every task type of the 2026 test, plus two extra speaking practices",
-  "Auto-marked reading and listening tasks",
+  "Every task type of the 2026 test, plus extra practice in older formats",
+  "A full mock with the official number of each task, and a report with the overall score and eight subscores as ranges",
   "AI feedback on writing and speaking against the official criteria",
   "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges",
   FREE_PART_LINE, // RR-460: the free part, worded from what the code does (src/lib/billing/free-part.ts)
@@ -78,15 +81,23 @@ const FAQ = [
   },
   {
     q: "Is the practice adaptive?",
-    a: "Some of it. Read and Select adapts word by word, practice sets move between easier and harder items, and Interactive Speaking picks an easier or harder follow-up question. This is our own practice logic; it does not reproduce Duolingo's scoring engine.",
+    a: "Some of it. Read and Select adapts word by word, practice sets and runs of the same task in a mock move between easier and harder items, and Interactive Speaking chooses its next question from what you just said. This is our own practice logic; it does not reproduce Duolingo's scoring engine.",
   },
   {
     q: "Is my AlmiDET score my real DET result?",
     a: "No. It's a practice estimate to guide your prep. Your real score comes only from an official Duolingo English Test.",
   },
   {
+    q: "Are Read Aloud and Listen, Then Speak still in the test?",
+    a: "No. Duolingo removed both on July 1, 2025 and added Interactive Speaking. AlmiDET keeps them only as extra practice, clearly marked, and never puts them in a mock.",
+  },
+  {
+    q: "What is free?",
+    a: FREE_PART_LINE,
+  },
+  {
     q: "How much does AlmiDET cost?",
-    a: "Try free for 48 hours, no card. Then $12/month. Cancel anytime. No hidden fees.",
+    a: "The objective Reading and Listening tasks are free, with no account. For everything else: try free for 48 hours, no card. Then $12/month. Cancel anytime. No hidden fees.",
   },
 ] as const;
 
@@ -168,8 +179,14 @@ const STEP_ICONS = [<Icon.Play key="p" size={30} />, <Icon.Spark key="s" size={3
 const BENEFIT_ICONS = [<Icon.Pencil key="a" size={24} />, <Icon.Shield key="b" size={24} />, <Icon.Layers key="c" size={24} />, <Icon.Check key="d" size={24} />, <Icon.Wave key="e" size={24} />];
 const PART_ICONS = [<Icon.Clock key="a" size={26} />, <Icon.Layers key="b" size={26} />, <Icon.Pencil key="c" size={26} />];
 
-export default function Home() {
-  const cards = taskCards();
+export const revalidate = 3600; // RR-476: the item counts come from the database (src/lib/det/live-counts.ts)
+
+export default async function Home() {
+  const counts = await liveCounts();
+  const cards = taskCards((d) => (isAlwaysFree(d.taskType) ? "Free, no account needed" : undefined), {
+    counts: counts?.bySlug,
+    hrefFor: (d) => (isAlwaysFree(d.taskType) ? `/free/${d.slug}` : undefined),
+  });
   return (
     <main className="flex flex-1 flex-col overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
@@ -185,11 +202,13 @@ export default function Home() {
         lead="Original practice in the 2026 task shapes, with an honest range for each of the four subscores — Listening, Speaking, Reading and Writing — on the real 10–160 scale. So you know what to work on next."
         actions={
           <>
-            <CtaLink href="/signup">Start practicing free</CtaLink>
-            <Link href="/login" className="text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--lv-brand)]">Already have an account? Log in</Link>
+            <CtaLink href="/free">Practice now, no account</CtaLink>
+            <SignedOutOnly>
+              <Link href="/login" className="text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--lv-brand)]">Already have an account? Log in</Link>
+            </SignedOutOnly>
           </>
         }
-        note="Try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+        note="Reading and Listening tasks always free. AI feedback: try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
         art={<DashboardPicture />}
       />
 
@@ -230,7 +249,7 @@ export default function Home() {
       </Section>
 
       {/* Task types as sliding tabs by skill */}
-      <Section tone="paper" id="tasks" eyebrow="Every task type" title="Practice every task type" intro="Grouped by skill, with the official time, preparation time and number per test for each.">
+      <Section tone="paper" id="tasks" eyebrow="Every task type" title="Practice every task type" intro={`Grouped by skill, with the official time, preparation time and number per test for each.${counts ? ` ${counts.total.toLocaleString("en-US")} original items are live today.` : ""}`}>
         <TaskTabs cards={cards} />
       </Section>
 
@@ -285,7 +304,7 @@ export default function Home() {
       <section aria-labelledby="final-h" className="lv-section lv-tone-brand">
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 id="final-h" className="lv-h2">Practice honestly. Walk in ready.</h2>
-          <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Try free for 48 hours, no card. Then $12/month.</p>
+          <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Reading and Listening tasks are always free; AI feedback is free to try for 48 hours, no card.</p>
           <div className="mt-9">
             <Link href="/signup" className="lv-btn" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>
               Start practicing free <Icon.Arrow size={20} />

@@ -13,13 +13,14 @@
 // here, so a redesign of this file cannot quietly drop it and
 // gate:writing-leak can check it is there.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt";
 import type { WSView } from "@/lib/det/tasks/writing-sample";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
 import { timeUpOutcome } from "@/lib/det/time-up";
+import { restartOnServer, useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 export type { WSView };
 
@@ -36,9 +37,7 @@ export function WritingSampleComposer({
 }) {
   // Only `finish` is used — this type has no stages to advance through.
   const { busy, error, finish } = useStagedAttempt<WSView>(attemptId, view);
-  const [text, setText] = useState("");
-  const [phase, setPhase] = useState<"prep" | "write">("prep");
-  const [left, setLeft] = useState(view.prepSeconds);
+  const [text, setText] = useDraft(attemptId, "text", "");
   const sent = useRef(false);
   const textRef = useRef(text);
   textRef.current = text;
@@ -46,35 +45,24 @@ export function WritingSampleComposer({
   const inMock = useInMock();
   const inMockRef = useRef(inMock);
   inMockRef.current = inMock;
-  const [round, setRound] = useState(0);
+  // RR-476: one clock for planning and writing, from the moment the server opened the item, so a reload keeps it.
+  const { left: total, restart } = useCountdown({
+    seconds: view.prepSeconds + view.writeSeconds,
+    elapsedMs: useItemElapsedMs(),
+    onZero: () => {
+      if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return;
+      if (sent.current) return;
+      sent.current = true;
+      void finish({ text: textRef.current });
+    },
+  });
+  const phase: "prep" | "write" = total > view.writeSeconds ? "prep" : "write";
+  const left = phase === "prep" ? total - view.writeSeconds : total;
   const outcome = phase === "write" ? timeUpOutcome({ secondsLeft: left, text, inMock }) : "running";
   const tryAgain = () => {
-    setLeft(view.writeSeconds);
-    setRound((r) => r + 1);
+    restart();
+    void restartOnServer(attemptId, "clock");
   };
-
-  useEffect(() => {
-    if (phase === "write" && left <= 0) return; // stopped at zero; "Try again" restarts it (round)
-    const id = setInterval(() => {
-      setLeft((s) => {
-        if (s > 1) return s - 1;
-        clearInterval(id);
-        if (phase === "prep") {
-          setPhase("write");
-          return view.writeSeconds;
-        }
-        if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return 0;
-        if (!sent.current) {
-          sent.current = true;
-          finish({ text: textRef.current });
-        }
-        return 0;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-    // `left` is read only to skip a stopped clock; it is deliberately not a dependency (the clock would restart every second).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, view.writeSeconds, finish, round]);
 
   const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = phase === "write" && left <= 30;

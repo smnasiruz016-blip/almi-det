@@ -2,13 +2,18 @@
 // into it. Objective tasks run a 5-question adaptive set; AI tasks run a single
 // task at a difficulty chosen from the user's history (and need a subscription).
 
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { FreeTimeBanner } from "@/components/FreeTimeBanner";
-// RR-397 rule (the free 48 hours open Writing + Speaking AI; Interactive Listening and the mock stay Pro). RR-465: shared with "Next item".
+// The start rule: objective practice is always free (RR-476); the free 48 hours open Writing + Speaking AI; the mock stays Pro. RR-465: shared with "Next item".
 import { mayStart } from "@/lib/billing/may-start";
+import { hasPaidAccess } from "@/lib/billing/plans";
 import { startSession } from "@/lib/det/session";
 import { taskBySlug } from "@/lib/det/registry";
+import { variantBySlug, variantOf } from "@/lib/det/variants";
+import { isAlwaysFree } from "@/lib/det/always-free";
+import { prisma } from "@/lib/prisma";
 import { SKILL_SUBSCORE, SUBSCORE_LABEL } from "@/lib/det/types";
 import { SKILL_STYLE } from "@/lib/det/skill-style";
 import { Icon, SkillIcon } from "@/lively/icons";
@@ -17,11 +22,12 @@ import { OFFICIAL_FACTS } from "@/lib/det/official-facts";
 async function beginAction(formData: FormData) {
   "use server";
   const slug = String(formData.get("slug") ?? "");
-  const def = taskBySlug(slug);
+  const variant = variantBySlug(slug);
+  const def = variant ?? taskBySlug(slug);
   if (!def || !def.live) redirect("/practice");
   const user = await requireUser();
   if (!mayStart(def, user)) redirect("/pricing");
-  const id = await startSession({ userId: user.id, mode: "ADAPTIVE", taskType: def.taskType });
+  const id = await startSession({ userId: user.id, mode: "ADAPTIVE", taskType: def.taskType, variant: variant?.variant });
   if (!id) redirect(`/practice/${def.slug}?empty=1`);
   redirect(`/practice/session/${id}`);
 }
@@ -36,12 +42,24 @@ export default async function TaskStartPage({
   const user = await requireUser();
   const { task } = await params;
   const { empty } = await searchParams;
-  const def = taskBySlug(task);
+  const variant = variantBySlug(task);
+  const def = variant ?? taskBySlug(task);
   if (!def || !def.live) notFound();
+  // RR-476: a set started in the last day and not finished can be taken up again where it stopped.
+  const since = new Date();
+  since.setDate(since.getDate() - 1);
+  const open = await prisma.detSession.findMany({
+    where: { userId: user.id, mode: "ADAPTIVE", taskType: def.taskType, status: "IN_PROGRESS", startedAt: { gte: since } },
+    orderBy: { startedAt: "desc" },
+    take: 5,
+    select: { id: true, currentStep: true, targetCount: true, attempts: { take: 1, select: { item: { select: { payload: true } } } } },
+  });
+  const unfinished = open.find((s) => variantOf(s.attempts[0]?.item.payload) === (variant?.variant ?? null));
 
   const subs = def.feedsSubscores.map((s) => SUBSCORE_LABEL[s]).join(" + ");
-  const facts = OFFICIAL_FACTS[def.taskType];
+  const facts = variant ? undefined : OFFICIAL_FACTS[def.taskType];
   const isObjective = def.scoringMode === "DETERMINISTIC";
+  const summaryNotRated = isAlwaysFree(def.taskType) && !isObjective && !hasPaidAccess(user);
   const needsPaid = !mayStart(def, user);
   const skillKey = SKILL_SUBSCORE[def.skill];
   const aiKind = def.skill === "WRITING" ? "WRITING" : def.skill === "SPEAKING" ? "SPEAKING" : undefined;
@@ -59,7 +77,7 @@ export default async function TaskStartPage({
             <p className={`lv-eyebrow ${SKILL_STYLE[skillKey].ink}`}>AlmiDET practice · {SUBSCORE_LABEL[skillKey]}</p>
             <h1 className={`lv-h2 mt-1 ${SKILL_STYLE[skillKey].ink}`}>{def.label}</h1>
             {def.extraPractice && (
-              <p className="lv-chip mt-2 bg-white text-almi-ink">Extra practice · not part of the 2026 test</p>
+              <p className="lv-chip mt-2 bg-white text-almi-ink">{variant ? variant.retiredLabel : "Extra practice · not part of the 2026 test"}</p>
             )}
           </div>
         </div>
@@ -90,11 +108,13 @@ export default async function TaskStartPage({
             ? def.taskType === "READ_AND_SELECT"
               ? "one run of 15–18 words, one at a time — the words get harder or easier as you answer."
               : "a 5-question adaptive set — questions adjust to your level as you go."
-            : "one task, scored with honest AI feedback at a level matched to your history."}
+            : def.taskType === "INTERACTIVE_LISTENING"
+              ? "one conversation: three sentences to complete, the replies, then a short summary."
+              : "one task, scored with honest AI feedback at a level matched to your history."}
         </p>
         <p className="mt-2">
           <span className="font-semibold text-almi-ink">Scoring:</span>{" "}
-          {isObjective ? "auto-marked instantly" : "honest AI trait feedback"}, turned into a practice
+          {isObjective ? "auto-marked instantly" : def.taskType === "INTERACTIVE_LISTENING" ? (summaryNotRated ? "the sentences and replies are auto-marked; you check your summary against a model one (AI feedback on it is part of Pro)" : "the sentences and replies are auto-marked, and your summary gets AI feedback") : "honest AI trait feedback"}, turned into a practice
           range. Informs your {subs} subscore on the 10–160 scale.
         </p>
         {facts && (
@@ -119,15 +139,22 @@ export default async function TaskStartPage({
           <a href="/pricing" className="font-semibold underline">
             Unlock for $12/month
           </a>{" "}
-          — objective tasks (Read and Select, Listen and Type) are free.
+          — the objective Reading and Listening tasks are always free.
         </div>
       ) : (
-        <form action={beginAction}>
-          <input type="hidden" name="slug" value={def.slug} />
-          <button type="submit" className="lv-btn lv-btn-primary">
-            Begin practice <Icon.Arrow size={20} />
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-3">
+          {unfinished && (
+            <Link href={`/practice/session/${unfinished.id}`} className="lv-btn lv-btn-primary">
+              Resume (question {Math.min(unfinished.currentStep + 1, unfinished.targetCount)} of {unfinished.targetCount}) <Icon.Arrow size={20} />
+            </Link>
+          )}
+          <form action={beginAction}>
+            <input type="hidden" name="slug" value={def.slug} />
+            <button type="submit" className={unfinished ? "lv-btn lv-btn-ghost text-[var(--lv-ink)]" : "lv-btn lv-btn-primary"}>
+              {unfinished ? "Start new" : "Begin practice"} {unfinished ? null : <Icon.Arrow size={20} />}
+            </button>
+          </form>
+        </div>
       )}
 
       <p className="text-xs text-almi-text-muted">

@@ -22,6 +22,7 @@ import {
   spokenScenario,
   interactiveListeningPayloadSchema,
   replySegLabel,
+  silentTaker,
 } from "@/lib/det/tasks/interactive-listening";
 import { LTS_QUESTION_SEG, LTS_QUESTION_LABEL } from "@/lib/det/tasks/spoken-rubric";
 import {
@@ -29,6 +30,8 @@ import {
   isTurnSeg,
   isV2,
   isV2Clips,
+  isV3,
+  isV3Clips,
 } from "@/lib/det/tasks/interactive-speaking";
 
 export type AudioUnit = {
@@ -84,7 +87,7 @@ export function audioUnitsForItem(taskType: string, payload: unknown): AudioUnit
     }
 
     // RR-419: the taker's side of every turn (the right reply), heard only after that turn is answered, in the second voice.
-    p.turns.forEach((t, i) => push(replySegLabel(i), (t.options[t.correct] ?? "").trim(), "taker"));
+    if (!silentTaker(p)) p.turns.forEach((t, i) => push(replySegLabel(i), (t.options[t.correct] ?? "").trim(), "taker"));
 
     return units;
   }
@@ -96,6 +99,7 @@ export function audioUnitsForItem(taskType: string, payload: unknown): AudioUnit
     const parsed = interactiveSpeakingPayloadSchema.safeParse(payload);
     if (!parsed.success) return [];
     const p = parsed.data;
+    if (isV3(p)) return isV3Clips(p).map((c) => ({ ...c, text: c.text.trim(), role: "other" as const }));
     if (isV2(p)) return isV2Clips(p).map((c) => ({ ...c, text: c.text.trim(), role: "other" as const }));
     return p.turns
       .map((t, i) => ({ seg: isTurnSeg(i), label: `turn-${i + 1}`, text: t.question.trim(), role: "other" as const }))

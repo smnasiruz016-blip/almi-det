@@ -17,7 +17,7 @@ import type { TaskDef } from "@/lib/det/registry";
 import { DET_TASKS } from "@/lib/det/registry";
 import { SubscoreRanges } from "@/components/det/SubscoreRanges";
 import { ModelAnswers } from "@/components/det/ModelAnswers";
-import { countWords, hadNoRating, isNoAnswerFeedback, isTooShortFeedback } from "@/lib/det/words";
+import { countWords, hadNoRating, isNoAnswerFeedback, isSelfCheckFeedback, isTooShortFeedback } from "@/lib/det/words";
 import {
   readAndSelectPayloadSchema,
   readAndSelectResponseSchema,
@@ -65,7 +65,7 @@ import { SKILL_STYLE } from "@/lib/det/skill-style";
 import { Icon, SkillIcon } from "@/lively/icons";
 import { ProgressRing } from "@/lively/ProgressRing";
 import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
-import { isIRv2, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
+import { irV2PayloadSchema, isIRv2, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
 import {
   readThenSpeakPayloadSchema,
   listenThenSpeakPayloadSchema,
@@ -91,6 +91,8 @@ import type { SpeakAboutPhotoFeedback } from "@/lib/det/tasks/speak-about-the-ph
 // RR-419: the six-question review: each blank, then each question, with the part credit a highlight earned.
 function InteractiveReadingV2Review({ item, attempt }: { item: DetItem; attempt: DetAttempt }) {
   const { detail } = scoreIRv2(item.payload, attempt.response);
+  const reasons = irV2PayloadSchema.safeParse(item.payload).data?.reasons ?? {};
+  const why = (kind: string) => (kind === "COMPLETE_THE_PASSAGE" ? reasons.passage : kind === "IDENTIFY_THE_IDEA" ? reasons.idea : kind === "TITLE_THE_PASSAGE" ? reasons.title : undefined);
   const cls = (ok: boolean) => `rounded-lg border px-3 py-2 text-sm ${ok ? "border-almi-teal/40 bg-almi-teal/5" : "border-almi-coral/40 bg-almi-coral/5"}`;
   return (
     <div className="space-y-3">
@@ -103,6 +105,7 @@ function InteractiveReadingV2Review({ item, attempt }: { item: DetItem; attempt:
           </div>
         ))}
       </div>
+      {reasons.blanks && <p className="text-xs text-almi-text-muted">Why: {reasons.blanks}</p>}
       {detail.questions.map((q, i) => (
         <div key={i} className={cls(q.credit >= 1)}>
           <p className="text-xs font-bold uppercase tracking-wider text-almi-text-muted">
@@ -114,6 +117,7 @@ function InteractiveReadingV2Review({ item, attempt }: { item: DetItem; attempt:
             Answer: <span className="font-medium text-almi-ink">{q.correct}</span>
             {q.credit < 1 && <> · yours: {q.chosen ? `"${q.chosen}"` : "nothing"}</>}
           </p>
+          {why(q.kind) && <p className="mt-1 text-xs text-almi-text-muted">Why: {why(q.kind)}</p>}
         </div>
       ))}
     </div>
@@ -355,6 +359,7 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
   if (!payload.success || !response.success) return null;
   const { detail } = scoreInteractiveListeningObjective(payload.data, response.data);
   const fb = attempt.feedback as TraitFeedbackShape | null;
+  const selfCheck = isSelfCheckFeedback(attempt.feedback);
 
   return (
     <div className="space-y-5">
@@ -405,6 +410,7 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
                   Best reply: <span className="text-almi-ink">{t.correctText}</span>
                 </p>
               )}
+              {payload.data.turns[t.index]?.reason && <p className="mt-1 text-xs text-almi-text-muted">Why: {payload.data.turns[t.index].reason}</p>}
             </div>
           ))}
         </div>
@@ -433,11 +439,18 @@ function InteractiveListeningReview({ item, attempt }: { item: DetItem; attempt:
           ))}
         </ul>
 
-        {fb && (
+        <p className="mt-3 text-xs font-bold uppercase tracking-wider text-almi-text-muted">A model summary</p>
+        <p className="mt-1 text-sm text-almi-text">{payload.data.summarize.reference}</p>
+
+        {selfCheck ? (
+          <p className="mt-4 rounded-lg border border-almi-bg-peach bg-almi-bg-peach/40 px-3 py-2 text-sm text-almi-text">
+            Your score here is for Parts 1 and 2. Check your summary against the points above; AI feedback on it is part of Pro.
+          </p>
+        ) : fb ? (
           <div className="mt-4">
             <TraitFeedback skill="WRITING" fb={fb} />
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -679,7 +692,7 @@ const REVIEWERS: Record<
   INTERACTIVE_SPEAKING: ({ item, attempt }) => {
     const p = interactiveSpeakingPayloadSchema.safeParse(item.payload);
     if (!p.success) return null;
-    const turns = isTranscripts(p.data, readStoredAnswers(attempt.response).text);
+    const turns = isTranscripts(p.data, readStoredAnswers(attempt.response).text, attempt.response);
     const fb = attempt.feedback as SpeakingFeedback | null;
     return (
       <div className="space-y-4">
@@ -705,7 +718,14 @@ const REVIEWERS: Record<
 
 export function TaskReview({ item, attempt }: { item: DetItem; attempt: DetAttempt }) {
   const render = REVIEWERS[attempt.taskType];
-  return <>{render({ item, attempt })}</>;
+  return (
+    <>
+      {/* RR-460: a mock section closed with nothing saved has no answer to review */}
+      {isNoAnswerFeedback(attempt.feedback) ? <NoRatingNote fb={attempt.feedback} /> : render({ item, attempt })}
+      {/* RR-460: model answers only after the learner's own answer reached the real-words floor and was rated (RR-476: in the mock's report too) */}
+      {!hadNoRating(attempt.feedback) && <ModelAnswers taskType={attempt.taskType} title={item.title} itemId={item.id} />}
+    </>
+  );
 }
 
 export function DetResult({
@@ -713,11 +733,14 @@ export function DetResult({
   item,
   attempt,
   variant = "single",
+  next,
 }: {
   def: TaskDef;
   item: DetItem;
   attempt: DetAttempt;
   variant?: "single" | "step";
+  /** RR-476: what comes after the result (the free pages have their own next step) */
+  next?: ReactNode;
 }) {
   // RR-419: derived from this attempt's task type and points, never from the
   // stored subscoreEstimate JSON (older rows carry retired subscore keys).
@@ -760,13 +783,9 @@ export function DetResult({
       <section className="lv-card p-6">
         <h2 className="lv-h3 lv-ink">Review</h2>
         <div className="mt-3">
-          {/* RR-460: a mock section closed with nothing saved has no answer to review */}
-          {isNoAnswerFeedback(attempt.feedback) ? <NoRatingNote fb={attempt.feedback} /> : <TaskReview item={item} attempt={attempt} />}
+          <TaskReview item={item} attempt={attempt} />
         </div>
       </section>
-
-      {/* RR-460: model answers only after the learner's own answer reached the real-words floor and was rated */}
-      {!hadNoRating(attempt.feedback) && <ModelAnswers taskType={attempt.taskType} title={item.title} itemId={item.id} />}
 
       {variant === "single" && (
         <>
@@ -775,9 +794,11 @@ export function DetResult({
             result. We show a range, not a single number, because honest prep means showing the
             uncertainty. Your real score comes only from an official test.
           </p>
-          <Link href={`/practice/${def.slug}`} className="lv-btn lv-btn-primary">
-            Practice again <Icon.Arrow size={20} />
-          </Link>
+          {next ?? (
+            <Link href={`/practice/${def.slug}`} className="lv-btn lv-btn-primary">
+              Practice again <Icon.Arrow size={20} />
+            </Link>
+          )}
         </>
       )}
     </div>

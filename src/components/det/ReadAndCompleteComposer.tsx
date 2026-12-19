@@ -8,13 +8,16 @@
 // count is deliberate — real DET draws one underscore per missing letter, so the
 // length is part of the stimulus. Marking is server-side.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
+import { useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 export type ClientToken =
   | { kind: "text"; text: string }
   | { kind: "blank"; id: string; visiblePrefix: string; blankLength: number; suffix?: string };
+
+const EMPTY: Record<string, string> = {};
 
 export function ReadAndCompleteComposer({
   attemptId,
@@ -29,28 +32,16 @@ export function ReadAndCompleteComposer({
   seconds?: number;
 }) {
   const router = useRouter();
-  const [filled, setFilled] = useState<Record<string, string>>({});
+  const [filled, setFilled] = useDraft<Record<string, string>>(attemptId, "filled", EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startedAt = useState(() => Date.now())[0];
-  const [left, setLeft] = useState(seconds ?? 0);
   const sent = useRef(false);
   const filledRef = useRef(filled);
   filledRef.current = filled;
 
-  useEffect(() => {
-    if (!seconds) return;
-    const t = setInterval(() => {
-      const s = Math.max(0, seconds - Math.floor((Date.now() - startedAt) / 1000));
-      setLeft(s);
-      if (s <= 0) {
-        clearInterval(t);
-        void submit();
-      }
-    }, 250);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clock per attempt
-  }, [seconds, startedAt]);
+  // RR-476: the clock runs from the moment the server opened the item, so a reload keeps it.
+  const { left } = useCountdown({ seconds: seconds ?? 0, elapsedMs: useItemElapsedMs(), onZero: () => void submit() });
 
   const blanks = passage.filter((t): t is Extract<ClientToken, { kind: "blank" }> => t.kind === "blank");
   const answered = blanks.filter((b) => (filled[b.id] ?? "").trim().length > 0).length;

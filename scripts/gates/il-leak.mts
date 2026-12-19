@@ -53,7 +53,7 @@ const ALLOWED = {
   textChunk: ["kind", "text"],
   blankChunk: ["kind", "id"],
   turn: ["kind", "index", "total", "opener", "audioUrl", "options"],
-  summarize: ["kind", "prompt", "seconds"],
+  summarize: ["kind", "prompt", "seconds", "elapsedMs"], // RR-476: how long Part 3 has been open on the server (its clock survives a reload)
 } as const;
 
 /** Field names that must never appear as a key in any projection. */

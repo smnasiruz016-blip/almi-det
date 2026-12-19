@@ -19,6 +19,7 @@
 
 import { z } from "zod";
 import {
+  partElapsedMs,
   readStageProgress,
   readStoredAnswers,
   type StageAdvance,
@@ -55,6 +56,8 @@ export type IWPayload = z.infer<typeof interactiveWritingPayloadSchema>;
 
 /** Part 1: five minutes. Part 2: three. Both from the verified format. */
 export const IW_PART1_SECONDS = 300;
+/** RR-476: the official 30 seconds to read and plan before Part 1. */
+export const IW_PREP_SECONDS = 30;
 export const IW_PART2_SECONDS = 180;
 
 export const IW_PART_KEYS = ["part1", "part2"] as const;
@@ -78,6 +81,10 @@ export type IWPartView = {
   prompt: string;
   minWords: number;
   seconds: number;
+  /** RR-476: planning time before the writing time (Part 1 only). */
+  prepSeconds?: number;
+  /** RR-476: how long Part 2 has been open (a reload keeps its clock). Part 1's clock starts with the item. */
+  elapsedMs?: number;
   /** The taker's own words, so a reload does not lose them. */
   text: string;
   locked: boolean;
@@ -102,7 +109,7 @@ export type IWView = {
  * deleted from a copy. `rubric` is not mentioned at all, so neither the
  * reference nor the trait list can ride along by accident.
  */
-export function projectIWView(raw: unknown, input: { stored?: unknown } = {}): IWView {
+export function projectIWView(raw: unknown, input: { stored?: unknown; now?: number } = {}): IWView {
   const parsed = interactiveWritingPayloadSchema.safeParse(raw);
   if (!parsed.success) {
     // Fail CLOSED — returning anything payload-shaped would undo the point.
@@ -125,6 +132,7 @@ export function projectIWView(raw: unknown, input: { stored?: unknown } = {}): I
       prompt: p.part1.prompt,
       minWords: p.part1.minWords,
       seconds: IW_PART1_SECONDS,
+      prepSeconds: IW_PREP_SECONDS,
       text: text.part1 ?? "",
       locked,
     },
@@ -134,6 +142,7 @@ export function projectIWView(raw: unknown, input: { stored?: unknown } = {}): I
           prompt: p.part2.prompt,
           minWords: p.part2.minWords,
           seconds: IW_PART2_SECONDS,
+          elapsedMs: partElapsedMs(input.stored, input.now ?? Date.now()),
           text: text.part2 ?? "",
           locked: false,
         }
@@ -163,6 +172,7 @@ export function advanceIW(
   payload: IWPayload,
   progress: StageProgress,
   step: IWStep,
+  now = Date.now(),
 ): StageAdvance {
   if (step.key === "part1") {
     if (progress.stage !== "1") {
@@ -173,7 +183,7 @@ export function advanceIW(
           "have seen Part 2.",
       };
     }
-    return { ok: true, progress: { stage: "2", turn: -1 }, patch: { text: { part1: step.text } } };
+    return { ok: true, progress: { stage: "2", turn: -1 }, patch: { text: { part1: step.text }, run: { partAt: now } } };
   }
 
   if (progress.stage === "1") {
@@ -186,13 +196,14 @@ export function advanceIW(
 export const IW_STAGE_DRIVER: StageDriver = {
   stepSchema: iwStepSchema,
   start: IW_PROGRESS_START,
-  advance: (payload, stored, step) =>
+  advance: (payload, stored, step, ctx) =>
     advanceIW(
       interactiveWritingPayloadSchema.parse(payload),
       readIWProgress(stored),
       step as IWStep,
+      ctx?.now,
     ),
-  project: (payload, ctx) => projectIWView(payload, { stored: ctx.stored }),
+  project: (payload, ctx) => projectIWView(payload, { stored: ctx.stored, now: ctx.now }),
 };
 
 // ------------------------------------------------------------ scoring ------

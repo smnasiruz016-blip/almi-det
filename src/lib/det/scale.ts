@@ -81,15 +81,25 @@ export function rangeMidpoint(range: Range): number {
   return (range[0] + range[1]) / 2;
 }
 
-/** A loose CEFR hint for a 10–160 score. DET publishes CEFR alignment bands;
- *  these thresholds approximate them for orientation only. */
-export function cefrHint(score: number): "A1" | "A2" | "B1" | "B2" | "C1" | "C2" {
-  if (score >= 140) return "C2";
-  if (score >= 120) return "C1";
-  if (score >= 95) return "B2";
-  if (score >= 75) return "B1";
-  if (score >= 55) return "A2";
-  return "A1";
+export type CefrBand = "A1–A2" | "B1" | "B2" | "C1" | "C2";
+
+/** RR-476 · the CEFR bands Duolingo publishes for the 10–160 scale (DET Scoring Guide for Teachers, 2026): 155–160 C2, 130–150 C1,
+ *  100–125 B2, 60–95 B1, 10–55 A1–A2 (the guide gives no exact line between A1 and A2, so none is invented). The thresholds used before
+ *  RR-476 were approximations and gave a band too high in several places. */
+export function cefrHint(score: number): CefrBand {
+  const s = snapToScale(score);
+  if (s >= 155) return "C2";
+  if (s >= 130) return "C1";
+  if (s >= 100) return "B2";
+  if (s >= 60) return "B1";
+  return "A1–A2";
+}
+
+/** The CEFR band or bands a practice range covers, e.g. "B1–B2". */
+export function cefrOfRange(range: Range): string {
+  const a = cefrHint(range[0]);
+  const b = cefrHint(range[1]);
+  return a === b ? a : `${a.split("–")[0]}–${b.split("–").pop()}`;
 }
 
 /** Format a range for display, e.g. "95–110". */

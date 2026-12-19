@@ -77,5 +77,10 @@ jobs:
       - name: RR-460 gate
         run: npx tsx scripts/gates/rr460.mts && npx tsx scripts/gates/rr460.mts --red=all
 
+      # RR-476: the same builder the insert script uses; each injected fault must turn its own rule RED (no DB, no network, no AI).
+      # The GREEN run on the tree is part of gate:all below.
+      - name: RR-476 content sabotage
+        run: npx tsx scripts/gates/rr476-content.mts --red=all
+
       - name: Content gates
         run: npm run gate:all

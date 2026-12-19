@@ -10,12 +10,13 @@ import { Icon } from "@/lively/icons";
 export const metadata: Metadata = {
   title: "Pricing — try free for 48 hours, no card",
   description:
-    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Honest AI feedback on writing and speaking, a mock test, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
+    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Objective Reading and Listening practice is always free. Honest AI feedback on writing and speaking, a full mock test, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
 };
 
 const FEATURES = [
   "Honest AI feedback on writing and speaking, against the official criteria",
-  "A mock test with one item of each task type of the 2026 test, every section timed",
+  "A full mock with the official number of each task, every section timed, and a short mock when you have less time",
+  "A mock report like the official one: the overall score, eight subscores and the CEFR level, as an unofficial estimate",
   "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges (never one exact number)",
   "Adaptive practice that adjusts to your level",
   "Original material — never copied from Duolingo",
@@ -43,7 +44,10 @@ export default async function PricingPage({
         <h1 className="lv-h1 mx-auto mt-3 max-w-3xl text-balance">
           Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
         </h1>
-        <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">One subscription. Honest AI feedback and a timed mock test. Cancel anytime.</p>
+        <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">
+          One subscription for AI feedback and the timed mocks. Cancel anytime. The objective Reading and Listening tasks are{" "}
+          <Link href="/free" className="font-bold underline underline-offset-4">always free</Link>.
+        </p>
       </section>
       <main className="mx-auto -mt-28 w-full max-w-5xl flex-1 px-6 pb-16">
 

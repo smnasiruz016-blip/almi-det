@@ -81,7 +81,7 @@ const FAULTS: Record<string, { rule: string; apply: () => void }> = {
   "header-static": { rule: "H1", apply: () => SRC.set("src/components/GlobalHeader.tsx", S("src/components/GlobalHeader.tsx").replace("<HeaderAuthNav />", '<a href="/login">Log in</a>')) },
   "signed-in-login": { rule: "H2", apply: () => SRC.set("src/components/header-nav.ts", S("src/components/header-nav.ts").replace('{ label: "Account", href: "/account" }', '{ label: "Log in", href: "/login" }')) },
   "mobile-static": { rule: "H3", apply: () => SRC.set("src/components/HeaderMobileMenu.tsx", S("src/components/HeaderMobileMenu.tsx").replace("navFor(signedIn)", "navFor(false)")) },
-  "claim-full-length": { rule: "C1", apply: () => SRC.set("src/app/pricing/page.tsx", S("src/app/pricing/page.tsx").replace("A mock test with one item", "Full-length practice with one item")) },
+  "claim-full-length": { rule: "C1", apply: () => SRC.set("src/app/pricing/page.tsx", S("src/app/pricing/page.tsx").replace("A full mock with the official number", "Full-length practice with the official number")) },
   "claim-every-ai": { rule: "C2", apply: () => SRC.set("src/app/pricing/page.tsx", S("src/app/pricing/page.tsx").replace("Honest AI feedback on writing and speaking, against", "Honest AI feedback on every writing and speaking task, against")) },
   "claim-recorded": { rule: "C3", apply: () => SRC.set("src/app/page.tsx", S("src/app/page.tsx").replace("made once in advance with computer voices", "recorded once in advance")) },
   "free-part-missing": { rule: "O1", apply: () => SRC.set("src/app/pricing/page.tsx", S("src/app/pricing/page.tsx").replace("{FREE_PART_LINE}", "")) },
@@ -120,12 +120,12 @@ function rules(): Result[] {
   ok("H2", /"Account", href: "\/account"/.test(signedIn) && !/Log in|signup/.test(signedIn) && /session-state/.test(S("src/components/useSignedIn.ts")),
     "H2 signed in: Practice · Mock test · Account (no Log in, no free button), from /api/auth/session-state", "SIGNED_IN_NAV missing Account or has Log in");
   const mm = strip(S("src/components/HeaderMobileMenu.tsx"));
-  ok("H3", /navFor\(signedIn\)/.test(mm) && /useSignedIn\(\)/.test(mm) && /signedIn \? null/.test(mm),
-    "H3 the mobile menu shows the same links by sign-in state and hides the free button when signed in", "HeaderMobileMenu is static");
+  ok("H3", /navFor\(signedIn\)/.test(mm) && /useSignedIn\(\)/.test(mm) && /signedIn !== false \? null/.test(mm) && /signedIn !== false \? null/.test(S("src/components/HeaderAuthNav.tsx")) && /useState<boolean \| null>\(null\)/.test(S("src/components/useSignedIn.ts")),
+    "H3 the mobile menu shows the same links by sign-in state and hides the free button when signed in; until the state is known neither \"Log in\" nor the button is shown", "HeaderMobileMenu is static, or the state starts as signed out");
 
   // C · claims
   const full = learnerText(/full[- ]length/i);
-  ok("C1", full.length === 0, "C1 no learner-visible page calls the mock \"full-length\" (it has one item per task type)", full.join(", "));
+  ok("C1", full.length === 0, "C1 no learner-visible page calls a mock \"full-length\" (the real test decides its own length)", full.join(", "));
   const every = learnerText(/AI feedback on every (writing|task)|every writing and speaking task/i);
   ok("C2", every.length === 0, "C2 no \"AI feedback on every writing and speaking task\" (Read Aloud is not AI-rated)", every.join(", "));
   const rec = learnerText(/recorded once in advance|recorded voices|human voices|native speakers? record/i);
@@ -141,10 +141,10 @@ function rules(): Result[] {
     // RR-465: mayStart moved to src/lib/billing/may-start.ts (shared with "Next item"); the page must still use it.
     const mayStartRule = /if \(def\.scoringMode !== "AI"\) return true;/.test(page)
       || (/if \(def\.scoringMode !== "AI"\) return true;/.test(S("src/lib/billing/may-start.ts")) && /import \{ mayStart \} from "@\/lib\/billing\/may-start"/.test(page) && /mayStart\(def, user\)/.test(page));
-    const expected = registry.TASK_ORDER.filter((t) => T[t].live && T[t].scoringMode !== "AI" && T[t].skill !== "SPEAKING").map((t) => T[t].label);
-    const same = mayStartRule && expected.length === freePart.ALWAYS_FREE_TASKS.length && expected.every((l, i) => freePart!.ALWAYS_FREE_TASKS[i] === l && freePart!.FREE_PART_LINE.includes(l));
+    const expected = registry.TASK_ORDER.filter((t) => T[t].live && ((T[t].scoringMode !== "AI" && T[t].skill !== "SPEAKING") || t === "INTERACTIVE_LISTENING")).map((t) => T[t].label);
+    const same = mayStartRule && /if \(isAlwaysFree\(def\.taskType\)\) return true;/.test(S("src/lib/billing/may-start.ts")) && expected.length === freePart.ALWAYS_FREE_TASKS.length && expected.every((l, i) => freePart!.ALWAYS_FREE_TASKS[i] === l && freePart!.FREE_PART_LINE.includes(l));
     ok("O2", same && /1 Writing and 1 Speaking/.test(freePart.FREE_PART_LINE) && /mock test are part of Pro/.test(freePart.FREE_PART_LINE),
-      `O2 the free part matches the code (objective tasks always open: ${expected.join(", ")}; 1 Writing + 1 Speaking AI in 48 h; mock + Interactive Listening Pro)`, `free part says [${freePart.ALWAYS_FREE_TASKS.join(", ")}]`);
+      `O2 the free part matches the code (objective tasks always open: ${expected.join(", ")}; 1 Writing + 1 Speaking AI in 48 h; the mocks and the rating of the Interactive Listening summary are Pro)`, `free part says [${freePart.ALWAYS_FREE_TASKS.join(", ")}]`);
   } else ok("O2", false, "O2 the free part matches the code", "src/lib/billing/free-part.ts does not exist");
 
   // M · mock countdown
@@ -152,7 +152,7 @@ function rules(): Result[] {
     const T = registry.DET_TASKS;
     const mockOrder = registry.TASK_ORDER.filter((t) => T[t].live && !T[t].extraPractice);
     const noMin = mockOrder.filter((t) => !(clock!.MOCK_SECTION_SECONDS[t] > 0));
-    ok("M1", noMin.length === 0 && /TASK_ORDER\.filter\(\s*\(t\) => DET_TASKS\[t\]\.live && !DET_TASKS\[t\]\.extraPractice/.test(S("src/lib/det/session.ts")),
+    ok("M1", noMin.length === 0 && /TASK_ORDER\.filter\(\s*\(t\) => DET_TASKS\[t\]\.live && !DET_TASKS\[t\]\.extraPractice/.test(S("src/lib/det/mock-plan.ts")),
       `M1 every mock section has minutes (${mockOrder.length} task types)`, `no minutes: ${noMin.join(", ")}`);
     const t0 = new Date(1_000_000_000_000);
     const st = clock.mockSectionState(t0, "WRITING_SAMPLE", t0.getTime() + 10_000);

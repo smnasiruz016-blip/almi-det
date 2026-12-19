@@ -36,10 +36,10 @@ const FAULTS: Record<string, { rule: string; apply: () => void }> = {
   "rule-ignores-mock": { rule: "T1", apply: () => { if (timeUp) { const f = timeUp.timeUpOutcome; timeUp = { ...timeUp, timeUpOutcome: (i) => f({ ...i, inMock: false }) }; } } },
   "panel-no-next": { rule: "T2", apply: () => SRC.set(`${DET}/TimeUpUnderFloor.tsx`, S(`${DET}/TimeUpUnderFloor.tsx`).replace("{NEXT_ITEM_LABEL} →", "")) },
   "panel-no-try-again": { rule: "T2", apply: () => SRC.set(`${DET}/TimeUpUnderFloor.tsx`, S(`${DET}/TimeUpUnderFloor.tsx`).replace("onClick={onTryAgain}", "")) },
-  "next-not-picker": { rule: "T3", apply: () => SRC.set("src/lib/det/next-item-action.ts", S("src/lib/det/next-item-action.ts").replace('startSession({ userId: user.id, mode: "ADAPTIVE"', 'Promise.resolve(attempt.sessionId) ?? ({ userId: user.id, mode: "ADAPTIVE"')) },
+  "next-not-picker": { rule: "T3", apply: () => SRC.set("src/lib/det/next-item-action.ts", S("src/lib/det/next-item-action.ts").replaceAll('startSession({ userId: user.id, mode: "ADAPTIVE"', 'Promise.resolve(attempt.sessionId) ?? ({ userId: user.id, mode: "ADAPTIVE"')) },
   "mock-not-marked": { rule: "T4", apply: () => SRC.set(`${DET}/MockSectionClock.tsx`, S(`${DET}/MockSectionClock.tsx`).replace("<InMockContext.Provider value={true}>{children}</InMockContext.Provider>", "{children}")) },
   "photo-dead-end": { rule: "T5", apply: () => SRC.set(`${DET}/WriteAboutPhotoComposer.tsx`, S(`${DET}/WriteAboutPhotoComposer.tsx`).replace('{outcome === "under-floor" && <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />}', "")) },
-  "sample-sends-under-floor": { rule: "T5", apply: () => SRC.set(`${DET}/WritingSampleComposer.tsx`, S(`${DET}/WritingSampleComposer.tsx`).replace('if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return 0;', "")) },
+  "sample-sends-under-floor": { rule: "T5", apply: () => SRC.set(`${DET}/WritingSampleComposer.tsx`, S(`${DET}/WritingSampleComposer.tsx`).replace('if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return;', "")) },
   "new-timed-writer": { rule: "T5", apply: () => SRC.set(`${DET}/NewTimedWriter.tsx`, 'import { belowAiFloor } from "@/lib/det/words";\nconst id = setInterval(() => {}, 1000);\nexport const X = () => <button disabled={belowAiFloor(t)} />;\n') },
 };
 
@@ -82,15 +82,17 @@ function rules(): Result[] {
 
   // T5 · every timed writing composer
   const composers = [...SRC.keys()].filter((p) => p.startsWith(`${DET}/`) && p.endsWith(".tsx") && !/TimeUpUnderFloor|MockSectionClock/.test(p));
-  const timedWriters = composers.filter((p) => { const t = strip(S(p)); return /setInterval\(/.test(t) && /belowAiFloor\(/.test(t); });
+  const timedWriters = composers.filter((p) => { const t = strip(S(p)); return /setInterval\(|useCountdown\(/.test(t) && /belowAiFloor\(/.test(t); });
   const deadEnds = timedWriters.filter((p) => {
     const t = strip(S(p));
     const panelShown = /\{outcome === "under-floor" && [\s\S]{0,120}?<TimeUpUnderFloor attemptId=\{attemptId\} onTryAgain=\{tryAgain\} \/>/.test(t);
     const ruled = /timeUpOutcome\(\{ secondsLeft: left, text/.test(t) && /useInMock\(\)/.test(t);
     // a composer that sends on its own at zero must check the rule first (nothing sent under the floor in practice)
-    const autoSends = /clearInterval\(id\);[\s\S]{0,400}?(finish|submit|onSubmit)\(/.test(t);
-    const guarded = !autoSends || /=== "under-floor"\) return 0;/.test(t);
-    const restart = /const tryAgain = \(\) => \{[\s\S]*?setLeft\(/.test(t);
+    // (RR-476: the clock is the shared useCountdown; it sends from onZero)
+    const autoSends = /onZero: \(\) => \{[\s\S]{0,500}?(finish|submit|onSubmit)\(/.test(t);
+    const guarded = !autoSends || /=== "under-floor"\) return;/.test(t);
+    // RR-476: "Try again" restarts the clock here AND on the server, or a reload would call the item over
+    const restart = /const tryAgain = \(\) => \{[\s\S]*?restart\(\);[\s\S]{0,80}?restartOnServer\(attemptId, "clock"\)/.test(t);
     return !(panelShown && ruled && guarded && restart);
   });
   const want = ["WriteAboutPhotoComposer", "WritingSampleComposer", "InteractiveWritingComposer", "InteractiveListeningComposer"];

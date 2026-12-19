@@ -6,11 +6,12 @@
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getSessionView, advanceSession } from "@/lib/det/session";
-import { DET_TASKS } from "@/lib/det/registry";
-import { DetComposer } from "@/components/det/composer-map";
+import { defForItem } from "@/lib/det/variants";
+import { TimedItem } from "@/components/det/TimedItem";
+import { MockAutoNext } from "@/components/det/MockAutoNext";
 import { DetResult } from "@/components/det/DetResult";
 import { DetSessionResult } from "@/components/det/DetSessionResult";
-import { toClientPayload, needsAudioContext } from "@/lib/det/client-payload";
+import { needsAudioContext } from "@/lib/det/client-payload";
 import { loadAudio } from "@/lib/det/projection-context";
 import { mockSectionState } from "@/lib/det/mock-clock";
 import { MockAwayChoice, MockSection } from "@/components/det/MockSectionClock";
@@ -32,7 +33,7 @@ export default async function SessionPage({
   const current = session.attempts.find((a) => a.sessionStep === session.currentStep);
   if (!current) notFound();
 
-  const def = DET_TASKS[current.taskType];
+  const def = defForItem(current.taskType, current.item.payload);
   const stepLabel = `Question ${session.currentStep + 1} of ${session.targetCount}`;
   const isLast = session.currentStep + 1 >= session.targetCount;
 
@@ -54,6 +55,15 @@ export default async function SessionPage({
       const u = await requireUser();
       await advanceSession(sessionId, u.id);
       redirect(`/practice/session/${sessionId}`);
+    }
+    // RR-476: no result between the sections of a mock; the report at the end has them all.
+    if (session.mode === "MOCK") {
+      return (
+        <div className="mx-auto max-w-2xl space-y-6">
+          <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">Mock test · {def.label} · {stepLabel}</p>
+          <MockAutoNext key={session.currentStep} action={advance} isLast={isLast} />
+        </div>
+      );
     }
     return (
       <div className="mx-auto max-w-2xl space-y-6">
@@ -85,21 +95,17 @@ export default async function SessionPage({
     );
   }
 
+  // RR-476: the item with its clock running from the server's start; practice asks first when the time ran out while away.
   const composer = (
-    <DetComposer
-      key={`${current.id}:${current.startedAt.getTime()}`}
+    <TimedItem
       attemptId={current.id}
       taskType={current.taskType}
-      prompt={current.item.prompt}
-      // `title` is already rendered as the <h1> above, so reusing it as the
-      // image's alt text adds no information the taker cannot already see —
-      // unlike the rater target, which is now withheld entirely.
-      title={current.item.title}
-      payload={toClientPayload(current.taskType, current.item.payload, {
-        audio,
-        stored: current.response,
-        now,
-      })}
+      item={current.item}
+      startedAt={current.startedAt.getTime()}
+      stored={current.response}
+      audio={audio}
+      now={now}
+      inMock={session.mode === "MOCK"}
     />
   );
 
@@ -110,6 +116,7 @@ export default async function SessionPage({
           {session.mode === "MOCK" ? "Mock test · " : ""}{def.label} · {stepLabel}
         </p>
         <h1 className="mt-1 text-2xl font-semibold text-almi-ink">{current.item.title}</h1>
+        {"retiredLabel" in def && <p className="lv-chip mt-2 bg-white text-almi-ink">{def.retiredLabel}</p>}
         {session.mode === "ADAPTIVE" && session.targetCount > 1 && (
           <p className="mt-1 text-xs text-almi-text-muted">
             Adaptive practice — questions adjust to your level.

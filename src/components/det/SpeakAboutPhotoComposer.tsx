@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCountdown, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 type Phase = "ready" | "recording" | "recorded" | "submitting";
 
@@ -15,12 +16,14 @@ export function SpeakAboutPhotoComposer({
   imageUrl,
   alt,
   speakSeconds,
+  prepSeconds,
 }: {
   attemptId: string;
   prompt: string;
   imageUrl: string;
   alt: string;
   speakSeconds: number;
+  prepSeconds: number;
 }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("ready");
@@ -28,6 +31,9 @@ export function SpeakAboutPhotoComposer({
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+
+  // RR-476: the official 20 seconds to look at the photo and plan. Recording may start at any moment.
+  const { left: prepLeft } = useCountdown({ seconds: prepSeconds, elapsedMs: useItemElapsedMs(), running: phase === "ready" });
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -140,7 +146,7 @@ export function SpeakAboutPhotoComposer({
       <figure className="overflow-hidden rounded-2xl border border-almi-bg-peach bg-almi-bg">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt={alt} className="h-56 w-full object-cover" />
+          <img src={imageUrl} alt={alt} className="max-h-[60vh] min-h-40 w-full object-contain" />
         ) : (
           <div className="flex h-56 items-center justify-center bg-almi-accent/10 px-6 text-center">
             <span className="text-sm font-medium text-almi-ink">{alt}</span>
@@ -151,6 +157,11 @@ export function SpeakAboutPhotoComposer({
         </figcaption>
       </figure>
 
+      {phase === "ready" && (
+        <p className="text-sm font-semibold text-almi-accent-deep" role="timer">
+          {prepLeft > 0 ? `Planning time: ${prepLeft} s. Start recording whenever you are ready.` : "Planning time is over: start recording now."}
+        </p>
+      )}
       {phase === "ready" && (
         <button
           type="button"

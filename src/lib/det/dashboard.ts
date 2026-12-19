@@ -22,6 +22,8 @@ export type DashAttempt = {
   pointsEarned: number;
   pointsMax: number;
   submittedAt: Date | null;
+  /** RR-476: a rated Interactive Listening summary also counts for Writing (session-aggregate.ts) */
+  feedback?: unknown;
 };
 
 export type Dashboard = {

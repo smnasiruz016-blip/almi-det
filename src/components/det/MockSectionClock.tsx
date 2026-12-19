@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MOCK_TIME_UP_EVENT, type MockTimeUpDetail } from "@/components/det/useMockTimeUp";
 import { InMockContext } from "@/components/det/TimeUpUnderFloor";
+import { clearDraft } from "@/components/det/AttemptClock";
 
 export const TIME_UP_LINE = "Time is up for this section";
 export const AWAY_LINE = "Time ran out for this section while you were away";
@@ -122,6 +123,7 @@ export function MockAwayChoice({ attemptId }: { attemptId: string }) {
       setBusy(null);
       return;
     }
+    clearDraft(attemptId); // RR-476: nothing typed before is brought back into a closed or restarted section
     router.refresh();
   };
   return (

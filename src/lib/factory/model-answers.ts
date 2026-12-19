@@ -9,12 +9,13 @@
  * a title. Items without a live id (Pack 1, seeded by the factory) are matched by task type and title, as before.
  */
 import data from "@/content/factory/det-model-answers.json";
+import rr476 from "@/content/rr476/models.json"; // RR-476: the December 2026 items, every one matched by its own id
 import type { ModelData, ModelItem } from "./import";
 
 export const MODEL_DATA = data as unknown as ModelData;
 
 export function modelAnswersFor(taskType: string, title: string, itemId?: string): ModelItem | null {
-  const ready = MODEL_DATA.items.filter((i) => i.status === "ready");
+  const ready = [...MODEL_DATA.items, ...(rr476 as unknown as ModelData).items].filter((i) => i.status === "ready");
   if (itemId) {
     const byId = ready.find((i) => i.liveItemId === itemId);
     if (byId) return byId.taskType === taskType ? byId : null;

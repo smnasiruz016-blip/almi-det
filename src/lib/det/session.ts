@@ -6,14 +6,16 @@
 // Objective tasks run 5 steps (adapting as you go); AI tasks run a single step
 // whose difficulty is chosen from the user's recent history.
 //
-// MOCK: one item per task type across all four skills, aggregated into the four
-// honest subscore ranges (Listening, Speaking, Reading, Writing) + a readiness band.
+// MOCK: RR-476: the FULL mock has the official number of each task (src/lib/det/mock-plan.ts); the SHORT mock has one of each
+// (MOCK_ORDER). Both are aggregated into the honest subscore ranges of the report.
 
 import { Prisma } from "@prisma/client";
 import type { DetDifficulty, DetTaskType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { DET_TASKS, TASK_ORDER } from "@/lib/det/registry";
+import { DET_TASKS } from "@/lib/det/registry";
 import { pickForLearner } from "@/lib/det/picker";
+import { mockPlanFor, SHORT_MOCK_PLAN, type MockKind } from "@/lib/det/mock-plan";
+import { VARIANT_TASKS } from "@/lib/det/variants";
 
 
 // DERIVED, not hand-listed: one representative item per LIVE task type, in
@@ -26,9 +28,7 @@ import { pickForLearner } from "@/lib/det/picker";
 // TWICE: the official test always has at least one narrative and one expository
 // text (DET-09), so the first IR step asks for a narrative passage and the second
 // for an expository one.
-export const MOCK_ORDER: DetTaskType[] = TASK_ORDER.filter(
-  (t) => DET_TASKS[t].live && !DET_TASKS[t].extraPractice,
-).flatMap((t) => (t === "INTERACTIVE_READING" ? [t, t] : [t]));
+export const MOCK_ORDER: DetTaskType[] = SHORT_MOCK_PLAN;
 
 /** The genre a mock step asks for: Interactive Reading's 1st occurrence is a
  *  narrative, its 2nd an expository text. Other steps ask for none. */
@@ -63,11 +63,21 @@ async function pickItemId(
   difficulty: DetDifficulty,
   excludeIds: string[] = [],
   genre?: IRGenre,
+  variant?: string,
 ): Promise<string | null> {
-  const items = await prisma.detItem.findMany({
-    where: { taskType, active: true },
+  let items = await prisma.detItem.findMany({
+    where: { taskType, active: true, ...(variant ? { payload: { path: ["variant"], equals: variant } } : {}) },
     select: { id: true, difficulty: true },
   });
+  // RR-476: an item kept as extra practice under this type is never served as the type itself, in practice or in a mock.
+  if (!variant && VARIANT_TASKS.some((v) => v.taskType === taskType)) {
+    const kept = await prisma.detItem.findMany({
+      where: { taskType, active: true, OR: VARIANT_TASKS.filter((v) => v.taskType === taskType).map((v) => ({ payload: { path: ["variant"], equals: v.variant } })) },
+      select: { id: true },
+    });
+    const out = new Set(kept.map((k) => k.id));
+    items = items.filter((i) => !out.has(i.id));
+  }
   if (items.length === 0) return null;
   // A genre (mock Interactive Reading) is preferred among the least-served items; if no active item is tagged with it, the
   // ordinary pools are used rather than stranding the mock.
@@ -123,8 +133,9 @@ async function createStepAttempt(params: {
   difficulty: DetDifficulty;
   excludeIds?: string[];
   genre?: IRGenre;
+  variant?: string;
 }): Promise<boolean> {
-  const itemId = await pickItemId(params.userId, params.taskType, params.difficulty, params.excludeIds ?? [], params.genre);
+  const itemId = await pickItemId(params.userId, params.taskType, params.difficulty, params.excludeIds ?? [], params.genre, params.variant);
   if (!itemId) return false;
   await prisma.detAttempt.create({
     data: {
@@ -143,24 +154,29 @@ export async function startSession(input: {
   userId: string;
   mode: "ADAPTIVE" | "MOCK";
   taskType?: DetTaskType;
+  /** RR-476: an extra-practice task kept under another type (src/lib/det/variants.ts). */
+  variant?: string;
+  /** RR-476: which mock (default FULL). */
+  mock?: MockKind;
 }): Promise<string | null> {
   if (input.mode === "MOCK") {
+    const plan = mockPlanFor(input.mock ?? "FULL");
     const session = await prisma.detSession.create({
       data: {
         userId: input.userId,
         mode: "MOCK",
-        targetCount: MOCK_ORDER.length,
+        targetCount: plan.length,
         currentDifficulty: "CORE",
-        plan: MOCK_ORDER as unknown as Prisma.InputJsonValue,
+        plan: plan as unknown as Prisma.InputJsonValue,
       },
     });
     const ok = await createStepAttempt({
       userId: input.userId,
       sessionId: session.id,
       step: 0,
-      taskType: MOCK_ORDER[0],
+      taskType: plan[0],
       difficulty: "CORE",
-      genre: mockGenreFor(MOCK_ORDER, 0),
+      genre: mockGenreFor(plan, 0),
     });
     if (!ok) {
       await prisma.detSession.delete({ where: { id: session.id } });
@@ -190,6 +206,7 @@ export async function startSession(input: {
     step: 0,
     taskType,
     difficulty: startDifficulty,
+    variant: input.variant,
   });
   if (!ok) {
     await prisma.detSession.delete({ where: { id: session.id } });
@@ -232,7 +249,8 @@ export async function advanceSession(sessionId: string, userId: string): Promise
   if (session.mode === "MOCK") {
     const plan = (session.plan as DetTaskType[] | null) ?? MOCK_ORDER;
     nextTask = plan[nextStep];
-    nextDifficulty = "CORE";
+    // RR-476: within a run of the same task the next item gets harder or easier, as in practice; a new task starts in the middle.
+    nextDifficulty = nextTask === current.taskType ? adaptDifficulty(session.currentDifficulty, fractionOf(current)) : "CORE";
     genre = mockGenreFor(plan, nextStep);
   } else {
     if (!session.taskType) return;

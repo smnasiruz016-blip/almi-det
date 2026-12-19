@@ -59,7 +59,7 @@ import {
   WS_MIN_WORDS,
 } from "@/lib/det/tasks/writing-sample";
 import { evaluateWriting } from "@/lib/det/tasks/writing-rater";
-import { belowAiFloor, tooShortFeedback } from "@/lib/det/words";
+import { belowAiFloor, SELF_CHECK_FEEDBACK, tooShortFeedback } from "@/lib/det/words";
 import { readStoredAnswers } from "@/lib/det/staged";
 import { readRasRun, scoreRasRun } from "@/lib/det/tasks/read-and-select-run";
 import { isIRv2, readIRRun, scoreIRv2 } from "@/lib/det/tasks/interactive-reading-v2";
@@ -147,7 +147,7 @@ export const DET_TASKS: Record<DetTaskType, TaskDef> = {
     label: "Interactive Listening",
     skill: "LISTENING",
     scoringMode: "AI",
-    feedsSubscores: SKILL_FEEDS.LISTENING,
+    feedsSubscores: ["listening", "writing"], // the summary also counts for Writing (DET Question Guide 2026)
     blurb:
       "A short situation in three parts: complete three sentences about what you heard (the idea counts, not the spelling), choose the best reply at each turn of a conversation, then summarize it in 75 seconds.",
     live: true,
@@ -298,6 +298,8 @@ export type TaskHandler = {
     payload: unknown;
     response: unknown;
     userId: string;
+    /** RR-476: false = no AI rating may be asked for (Interactive Listening without Pro): only the keyed parts are scored. */
+    ai?: boolean;
   }) => Promise<TaskRunResult>;
   /**
    * Optional: reconcile what the client just posted with what the server
@@ -402,10 +404,20 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
       };
     },
     aiFloorText: (response) => textOf(response, "summary"),
-    run: async ({ payload, response, userId }) => {
+    run: async ({ payload, response, userId, ai = true }) => {
       const p = interactiveListeningPayloadSchema.parse(payload);
       const r = interactiveListeningResponseSchema.parse(response);
       const objective = scoreInteractiveListeningObjective(p, r);
+      // RR-476: free practice. The keyed parts are the score; the summary is shown next to a model one for the learner to check.
+      if (!ai) {
+        return {
+          pointsEarned: objective.pointsEarned,
+          pointsMax: objective.pointsMax,
+          fraction: objective.pointsMax === 0 ? 0 : objective.pointsEarned / objective.pointsMax,
+          detail: objective.detail,
+          feedback: SELF_CHECK_FEEDBACK,
+        };
+      }
       // RR-460: under the real-words floor the summary is not sent to the AI; Parts A and B still count.
       if (belowAiFloor(r.summary)) {
         const short = tooShortRun(r.summary, SUMMARY_POINTS_MAX);
@@ -430,7 +442,7 @@ export const DET_HANDLERS: Partial<Record<DetTaskType, TaskHandler>> = {
         pointsMax,
         fraction: pointsMax === 0 ? 0 : pointsEarned / pointsMax,
         detail: objective.detail,
-        feedback: summary.feedback,
+        feedback: { ...summary.feedback, summaryPoints: { earned: summary.pointsEarned, max: summary.pointsMax } },
         telemetry: summary.telemetry,
       };
     },

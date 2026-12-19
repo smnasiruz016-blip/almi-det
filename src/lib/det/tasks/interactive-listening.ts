@@ -53,6 +53,8 @@ const turnSchema = z.object({
   line: z.string().min(1).nullable(),
   options: z.array(z.string().min(1)).min(3),
   correct: z.number().int().nonnegative(),
+  /** RR-476 · why the right reply is right. SERVER-ONLY until the attempt is marked. */
+  reason: z.string().min(1).optional(),
 });
 
 export const interactiveListeningPayloadSchema = z.object({
@@ -71,9 +73,12 @@ export const interactiveListeningPayloadSchema = z.object({
   }),
   /** RR-419: "student-student" | "student-professor" (the guide: every test has one of each), or absent on older items. */
   kind: z.string().min(1).optional(),
+  takerVoiced: z.literal(false).optional(),
 });
 
 export type InteractiveListeningPayload = z.infer<typeof interactiveListeningPayloadSchema>;
+/** RR-476: conversations whose taker lines have no clip (the 2026 format shows the taker's own line as text; it is not voiced). */
+export const silentTaker = (p: InteractiveListeningPayload) => p.takerVoiced === false;
 export type ILTurn = z.infer<typeof turnSchema>;
 export type ILCompleteV2 = z.infer<typeof completeV2Schema>;
 export type InteractiveListeningResponse = z.infer<typeof interactiveListeningResponseSchema>;

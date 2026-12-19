@@ -18,13 +18,14 @@
 // No rubric reaches this file: `rubric.reference` is the rater's target in prose
 // and the projection never emits it.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useStagedAttempt, formatClock } from "@/components/det/useStagedAttempt";
 import type { IWView, IWPartView } from "@/lib/det/tasks/interactive-writing";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
 import { timeUpOutcome } from "@/lib/det/time-up";
+import { restartOnServer, useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 export type { IWView };
 
@@ -40,8 +41,9 @@ export function InteractiveWritingComposer({
   view: IWView;
 }) {
   const { view, busy, error, advance, finish } = useStagedAttempt<IWView>(attemptId, initialView);
-  const [part1, setPart1] = useState(initialView.part1.text);
-  const [part2, setPart2] = useState(initialView.part2?.text ?? "");
+  const [part1, setPart1] = useDraft(attemptId, "part1", initialView.part1.text);
+  const [part2, setPart2] = useDraft(attemptId, "part2", initialView.part2?.text ?? "");
+  const itemElapsedMs = useItemElapsedMs();
 
   const onPart2 = view.part2 !== null;
 
@@ -76,6 +78,7 @@ export function InteractiveWritingComposer({
         busy={busy}
         // The timer only runs while the part is actually open.
         running={!view.part1.locked}
+        elapsedMs={itemElapsedMs}
         label="Part 1"
         submitLabel="Lock in Part 1 and continue →"
         onSubmit={() => advance({ kind: "part", key: "part1", text: part1 })}
@@ -88,6 +91,7 @@ export function InteractiveWritingComposer({
           onChange={setPart2}
           busy={busy}
           running
+          elapsedMs={view.part2.elapsedMs ?? 0}
           label="Part 2"
           submitLabel="Submit both parts"
           blocked={belowAiFloor(`${view.part1.text}\n${part2}`)}
@@ -114,6 +118,7 @@ function PartPanel({
   onChange,
   busy,
   running,
+  elapsedMs,
   label,
   submitLabel,
   onSubmit,
@@ -126,6 +131,8 @@ function PartPanel({
   onChange: (v: string) => void;
   busy: boolean;
   running: boolean;
+  /** RR-476: how long this part has been open on the server (a reload keeps its clock). */
+  elapsedMs: number;
   label: string;
   submitLabel: string;
   onSubmit: () => void;
@@ -135,46 +142,37 @@ function PartPanel({
   floorText?: string;
   attemptId?: string;
 }) {
-  const [left, setLeft] = useState(part.seconds);
   const sent = useRef(false);
   const valueRef = useRef(value);
   valueRef.current = value;
   const inMock = useInMock();
   const floorRef = useRef({ floorText, inMock });
   floorRef.current = { floorText, inMock };
-  const [round, setRound] = useState(0);
+  // RR-476: the official 30 seconds to plan come first (Part 1); one clock for both, from the server's start of the part.
+  const prep = part.prepSeconds ?? 0;
+  const { left: total, restart } = useCountdown({
+    seconds: prep + part.seconds,
+    elapsedMs,
+    running,
+    onZero: () => {
+      const f = floorRef.current;
+      if (f.floorText !== undefined && timeUpOutcome({ secondsLeft: 0, text: f.floorText, inMock: f.inMock }) === "under-floor") return;
+      // Time is up: submit whatever is there, once.
+      if (sent.current) return;
+      sent.current = true;
+      onSubmit();
+    },
+  });
+  const planning = total > part.seconds;
+  const left = planning ? total - part.seconds : total;
   const outcome = floorText === undefined ? "running" : timeUpOutcome({ secondsLeft: left, text: floorText, inMock });
   const tryAgain = () => {
-    setLeft(part.seconds);
-    setRound((r) => r + 1);
+    restart();
+    if (attemptId) void restartOnServer(attemptId, "clock");
   };
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setLeft((s) => {
-        if (s <= 1) {
-          clearInterval(id);
-          const f = floorRef.current;
-          if (f.floorText !== undefined && timeUpOutcome({ secondsLeft: 0, text: f.floorText, inMock: f.inMock }) === "under-floor") return 0;
-          // Time is up: submit whatever is there, once.
-          if (!sent.current) {
-            sent.current = true;
-            onSubmit();
-          }
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-    // onSubmit is recreated every render by design; the ref guard is what makes
-    // a single submission safe, so it is deliberately not a dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, round]);
-
   const words = countWords(value); // RR-460: a word must contain a letter or a digit
-  const low = left <= 30;
+  const low = !planning && left <= 30;
 
   if (part.locked) {
     return (
@@ -204,13 +202,14 @@ function PartPanel({
             low ? "bg-almi-coral/15 text-almi-coral-deep" : "bg-almi-bg-peach text-almi-ink"
           }`}
         >
-          {formatClock(left)}
+          {planning ? `Plan: ${formatClock(left)}` : formatClock(left)}
         </span>
       </div>
+      {planning && <p className="mt-2 text-xs text-almi-text-muted">30 seconds to read and plan. Writing opens when they are over.</p>}
 
       <textarea
         value={value}
-        autoFocus
+        disabled={planning}
         readOnly={outcome === "under-floor"}
         onChange={(e) => onChange(e.target.value)}
         rows={8}
@@ -230,13 +229,13 @@ function PartPanel({
             sent.current = true;
             onSubmit();
           }}
-          disabled={busy || Boolean(blocked)}
+          disabled={busy || planning || Boolean(blocked)}
           className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-almi-coral px-7 py-3 text-base font-semibold text-almi-ink hover:bg-almi-coral-deep disabled:opacity-60"
         >
           {busy ? "Saving…" : submitLabel}
         </button>
       </div>
-      {blocked && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
+      {blocked && !planning && <p className="mt-2 text-xs text-almi-text-muted">{AI_FLOOR_HINT}</p>}
       {outcome === "under-floor" && attemptId && (
         <div className="mt-4">
           <TimeUpUnderFloor attemptId={attemptId} onTryAgain={tryAgain} />

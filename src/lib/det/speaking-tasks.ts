@@ -123,7 +123,7 @@ export const SPEAKING_TASKS: Partial<Record<DetTaskType, SpeakingTask>> = {
       const p = interactiveSpeakingPayloadSchema.parse(payload);
       // `transcript` carries the stored answers as JSON; see the speaking route.
       const stored = JSON.parse(transcript || "{}") as Record<string, unknown>;
-      const turns = isTranscripts(p, readStoredAnswers(stored).text);
+      const turns = isTranscripts(p, readStoredAnswers(stored).text, stored);
       const joined = turns
         .map(
           (t, i) =>

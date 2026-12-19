@@ -42,7 +42,7 @@
 // execute client-payload.ts with no database and no network.
 
 import { z } from "zod";
-import type { StageDriver } from "@/lib/det/staged";
+import { partElapsedMs, type StageContext, type StageDriver } from "@/lib/det/staged";
 import {
   interactiveListeningPayloadSchema,
   ilProgressSchema,
@@ -59,6 +59,11 @@ import {
 
 /** How long the taker gets for the summary, in seconds. */
 export const IL_SUMMARY_SECONDS = 75;
+
+/** RR-476 · the one official clock for Listen and Complete and Listen and Respond together: 6 minutes 30 seconds. */
+export const IL_CONVERSATION_SECONDS = 6 * 60 + 30;
+/** The browser may report zero this much before the server's own zero (clock difference). */
+const IL_EARLY_MS = 3_000;
 
 // ------------------------------------------------------------- view types ---
 
@@ -79,6 +84,8 @@ export type ILSummarizeView = {
   kind: "summarize";
   prompt: string;
   seconds: number;
+  /** RR-476: how long the summary has been open (a reload keeps its clock). */
+  elapsedMs: number;
 };
 
 export type ILView = {
@@ -117,6 +124,8 @@ export type ILProjectionInput = {
   audio?: Record<number, string>;
   /** DetAttempt.response as stored. */
   stored?: unknown;
+  /** The server's clock. */
+  now?: number;
 };
 
 // ------------------------------------------------------------- progress -----
@@ -179,11 +188,12 @@ export function projectILTurn(
   };
 }
 
-export function projectILSummarize(payload: Payload): ILSummarizeView {
+export function projectILSummarize(payload: Payload, elapsedMs = 0): ILSummarizeView {
   return {
     kind: "summarize",
     prompt: payload.summarize.prompt,
     seconds: IL_SUMMARY_SECONDS,
+    elapsedMs,
   };
 }
 
@@ -222,7 +232,7 @@ export function projectILView(raw: unknown, input: ILProjectionInput = {}): ILVi
 
   let current: ILView["current"] = null;
   if (progress.stage === "B") current = projectILTurn(p, progress.turn, audio);
-  else if (progress.stage === "C") current = projectILSummarize(p);
+  else if (progress.stage === "C") current = projectILSummarize(p, partElapsedMs(input.stored, input.now ?? Date.now()));
 
   // Turns already answered: index < progress.turn in stage B, every turn in stage C.
   const answeredTurns = progress.stage === "C" ? p.turns.length : progress.stage === "B" ? Math.max(0, progress.turn) : 0;
@@ -281,14 +291,17 @@ export const ilStepSchema = z.discriminatedUnion("kind", [
     // server re-derives the permutation to map it home.
     chosen: z.number().int().nonnegative(),
   }),
+  // RR-476: the 6 minutes 30 seconds are over. What was typed is kept, the turns not reached stay unanswered, and the summary opens.
+  z.object({ kind: z.literal("timeup"), filled: z.record(z.string(), z.string()).default({}) }),
 ]);
 
 export type ILStep =
   | { kind: "complete"; filled: Record<string, string> }
-  | { kind: "turn"; index: number; chosen: number };
+  | { kind: "turn"; index: number; chosen: number }
+  | { kind: "timeup"; filled: Record<string, string> };
 
 export type ILAdvance =
-  | { ok: true; progress: ILProgress; patch: { filled?: Record<string, string>; chosen?: Record<string, number> } }
+  | { ok: true; progress: ILProgress; patch: { filled?: Record<string, string>; chosen?: Record<string, number>; run?: { partAt: number } } }
   | { ok: false; error: string };
 
 /**
@@ -303,7 +316,19 @@ export type ILAdvance =
  * Returns a PATCH rather than writing, so the route owns the single database
  * write and this function stays pure and testable.
  */
-export function advanceIL(payload: Payload, progress: ILProgress, step: ILStep): ILAdvance {
+export function advanceIL(payload: Payload, progress: ILProgress, step: ILStep, ctx: StageContext = {}): ILAdvance {
+  const now = ctx.now ?? Date.now();
+  if (step.kind === "timeup") {
+    if (progress.stage === "C") return { ok: false, error: "The conversation is finished. Write your summary to submit." };
+    if (ctx.startedAt === undefined || now < ctx.startedAt + IL_CONVERSATION_SECONDS * 1000 - IL_EARLY_MS) {
+      return { ok: false, error: "Time is not up yet." };
+    }
+    return {
+      ok: true,
+      progress: { stage: "C", turn: progress.turn },
+      patch: { ...(progress.stage === "A" ? { filled: step.filled } : {}), run: { partAt: now } },
+    };
+  }
   if (step.kind === "complete") {
     if (progress.stage !== "A") {
       return {
@@ -337,7 +362,7 @@ export function advanceIL(payload: Payload, progress: ILProgress, step: ILStep):
   return {
     ok: true,
     progress: last ? { stage: "C", turn: step.index } : { stage: "B", turn: step.index + 1 },
-    patch: { chosen: { [String(step.index)]: step.chosen } },
+    patch: { chosen: { [String(step.index)]: step.chosen }, ...(last ? { run: { partAt: now } } : {}) },
   };
 }
 
@@ -350,11 +375,12 @@ export const IL_STAGE_DRIVER: StageDriver = {
   start: IL_PROGRESS_START,
   // The scenario clip and each turn's clip come from DetItemAudio.
   needsAudio: true,
-  advance: (payload, stored, step) =>
+  advance: (payload, stored, step, ctx) =>
     advanceIL(
       interactiveListeningPayloadSchema.parse(payload),
       readILProgress(stored),
       step as ILStep,
+      ctx,
     ),
   project: (payload, ctx) => projectILView(payload, ctx),
 };
