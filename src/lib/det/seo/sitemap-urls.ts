@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { ALWAYS_FREE_IN_ORDER } from "@/lib/det/always-free";
+import { DET_TASKS } from "@/lib/det/registry";
 
 export const SITE_URL = "https://almidet.almiworld.com";
 export const CHUNK_SIZE = 45_000;
@@ -11,7 +13,12 @@ export const CHUNK_SIZE = 45_000;
 
 function allUrls(): MetadataRoute.Sitemap {
   const now = new Date();
-  return [{ url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 }];
+  // RR-476: the free practice pages (the product itself, one per task, no combinations)
+  const free = ["/free", ...ALWAYS_FREE_IN_ORDER.map((t) => `/free/${DET_TASKS[t].slug}`)];
+  return [
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
+    ...free.map((p) => ({ url: `${SITE_URL}${p}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.8 })),
+  ];
 }
 
 export function totalUrlCount(): number {

@@ -175,6 +175,7 @@ const RENDERERS: Partial<Record<DetTaskType, (a: Args) => ReactNode>> = {
         imageUrl={p.imageUrl}
         alt={title}
         speakSeconds={p.speakSeconds}
+        prepSeconds={p.prepSeconds}
       />
     );
   },

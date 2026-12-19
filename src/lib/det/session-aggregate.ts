@@ -13,6 +13,11 @@ function fractionOf(a: { pointsEarned: number; pointsMax: number }): number {
   return a.pointsMax ? a.pointsEarned / a.pointsMax : 0;
 }
 
+function summaryFraction(feedback: unknown): number | null {
+  const s = (feedback as { summaryPoints?: { earned?: unknown; max?: unknown } } | null | undefined)?.summaryPoints;
+  return s && typeof s.earned === "number" && typeof s.max === "number" && s.max > 0 ? s.earned / s.max : null;
+}
+
 export function averageRanges(ranges: Range[]): Range {
   const lo = ranges.reduce((s, r) => s + r[0], 0) / ranges.length;
   const hi = ranges.reduce((s, r) => s + r[1], 0) / ranges.length;
@@ -29,7 +34,7 @@ export function averageRanges(ranges: Range[]): Range {
  * null until all four skills have evidence.
  */
 export function aggregateSession(
-  attempts: { taskType: DetTaskType; status: string; pointsEarned: number; pointsMax: number }[],
+  attempts: { taskType: DetTaskType; status: string; pointsEarned: number; pointsMax: number; feedback?: unknown }[],
 ): { estimate: SubscoreEstimate; overall: Range | null; counts: Record<SubscoreKey, number> } {
   const bySkillRanges: Partial<Record<DetSkill, Range[]>> = {};
   const counts: Record<SubscoreKey, number> = { listening: 0, speaking: 0, reading: 0, writing: 0 };
@@ -39,6 +44,13 @@ export function aggregateSession(
     if (!def) continue;
     (bySkillRanges[def.skill] ??= []).push(fractionToRange(fractionOf(a)));
     counts[SKILL_SUBSCORE[def.skill]]++;
+    // RR-476: Summarize the Conversation counts toward Writing as well as Listening (DET Question Guide 2026). Its own points are kept
+    // on the feedback of a rated summary; an attempt without them (not rated, or rated before RR-476) adds nothing to Writing.
+    const s = summaryFraction(a.feedback);
+    if (s !== null) {
+      (bySkillRanges.WRITING ??= []).push(fractionToRange(s));
+      counts.writing++;
+    }
   }
   const bySkill: Partial<Record<DetSkill, Range>> = {};
   for (const skill of Object.keys(bySkillRanges) as DetSkill[]) {

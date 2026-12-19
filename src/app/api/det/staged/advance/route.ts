@@ -24,6 +24,7 @@ import { stageDriverFor } from "@/lib/det/staged-drivers";
 import { mergeStoredAnswers } from "@/lib/det/staged";
 import { loadAudio, loadPool } from "@/lib/det/projection-context";
 import { mockSubmitRefusal } from "@/lib/det/mock-close";
+import { guestAttempt, isGuestAttempt, saveGuest } from "@/lib/det/guest";
 
 export const runtime = "nodejs";
 
@@ -32,17 +33,48 @@ const envelopeSchema = z.object({
   step: z.unknown(),
 });
 
-export async function POST(req: Request): Promise<NextResponse> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+/** RR-476: the same step for a visitor without an account; the attempt is kept in this browser's cookie (src/lib/det/guest.ts). */
+async function advanceGuest(attemptId: string, rawStep: unknown): Promise<NextResponse> {
+  const g = await guestAttempt({ id: attemptId });
+  if (!g) return NextResponse.json({ ok: false, error: "This item is no longer open. Start it again." }, { status: 404 });
+  const driver = stageDriverFor(g.attempt.taskType);
+  if (!driver) return NextResponse.json({ ok: false, error: "This task is not answered in stages." }, { status: 400 });
+  if (g.attempt.done) return NextResponse.json({ ok: false, error: "This attempt has already been scored." }, { status: 409 });
+  const step = driver.stepSchema.safeParse(rawStep);
+  if (!step.success) return NextResponse.json({ ok: false, error: "Invalid step" }, { status: 400 });
+  const [audio, pool] = await Promise.all([loadAudio(g.attempt.taskType, g.item.id), loadPool(g.attempt.taskType)]);
+  const now = Date.now();
+  const view = (stored: unknown) => driver.project(g.item.payload, { audio, stored, now });
+  let result;
+  try {
+    result = driver.advance(g.item.payload, g.attempt.response, step.data, { now, pool, seed: g.attempt.id, startedAt: g.attempt.startedAt });
+  } catch (err) {
+    console.error("[det.staged.advance] driver threw (visitor):", err);
+    return NextResponse.json({ ok: false, error: "Bad item" }, { status: 500 });
   }
+  if (!result.ok) return NextResponse.json({ ok: false, error: result.error, view: view(g.attempt.response) }, { status: 409 });
+  const stored = mergeStoredAnswers(g.attempt.response, result.patch, result.progress);
+  const saved = await saveGuest(attemptId, { response: stored });
+  if (saved !== "ok") {
+    const error = saved === "too-long" ? "This answer is too long to keep without an account. Make it shorter, or create a free account." : "This item is no longer open. Start it again.";
+    return NextResponse.json({ ok: false, error }, { status: saved === "too-long" ? 413 : 409 });
+  }
+  return NextResponse.json({ ok: true, view: view(stored) });
+}
 
+export async function POST(req: Request): Promise<NextResponse> {
   let envelope: z.infer<typeof envelopeSchema>;
   try {
     envelope = envelopeSchema.parse(await req.json());
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
+  }
+
+  if (isGuestAttempt(envelope.attemptId)) return advanceGuest(envelope.attemptId, envelope.step);
+
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
   }
 
   const attempt = await prisma.detAttempt.findFirst({
@@ -87,7 +119,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
   let result;
   try {
-    result = driver.advance(attempt.item.payload, attempt.response, parsedStep.data, { now, pool, seed: attempt.id });
+    result = driver.advance(attempt.item.payload, attempt.response, parsedStep.data, { now, pool, seed: attempt.id, startedAt: attempt.startedAt.getTime() });
   } catch (err) {
     console.error("[det.staged.advance] driver threw:", err);
     return NextResponse.json({ ok: false, error: "Bad item" }, { status: 500 });

@@ -43,11 +43,12 @@ export const STAGE_DRIVERS: Partial<Record<DetTaskType, StageDriver>> = {
     stepSchema: isStepSchema,
     start: IS_PROGRESS_START,
     needsAudio: true,
-    advance: (payload, stored, step) =>
+    advance: (payload, stored, step, ctx) =>
       advanceIS(
         interactiveSpeakingPayloadSchema.parse(payload),
         readISProgress(stored),
         step as ISStep,
+        { stored, pick: ctx?.pick },
       ),
     project: (payload, ctx) =>
       projectISView(payload, SPEAKING_TRANSCRIPT_NOTE, { stored: ctx.stored, audio: ctx.audio }),

@@ -205,7 +205,7 @@ export default defineGate("gate:audio-coverage", async (bank: Bank) => {
   }
 
   // ---- INTERACTIVE_SPEAKING: one clip per turn, seg = turn index ----
-  const { interactiveSpeakingPayloadSchema, isTurnSeg, isV2Clips } = await import(
+  const { interactiveSpeakingPayloadSchema, isTurnSeg, isV2Clips, isV3, isV3Clips } = await import(
     "../../src/lib/det/tasks/interactive-speaking"
   );
   const isItems = bank.items.filter((i) => i.taskType === "INTERACTIVE_SPEAKING");
@@ -219,7 +219,7 @@ export default defineGate("gate:audio-coverage", async (bank: Bank) => {
       );
       continue;
     }
-    const want = "turns" in parsed.data ? parsed.data.turns.map((_, i) => isTurnSeg(i)) : isV2Clips(parsed.data).map((c) => c.seg);
+    const want = "turns" in parsed.data ? parsed.data.turns.map((_, i) => isTurnSeg(i)) : isV3(parsed.data) ? isV3Clips(parsed.data).map((c) => c.seg) : isV2Clips(parsed.data).map((c) => c.seg);
     isTurnsExpected += want.length;
     const got = new Set(audioUnitsForItem("INTERACTIVE_SPEAKING", it.payload).map((u) => u.seg));
     for (const seg of want) {

@@ -132,7 +132,7 @@ const projectCloze: Projector = (p) => ({
  * submitted; they are NOT in this payload. See src/lib/det/il-stages.ts.
  */
 const projectInteractiveListening: Projector = (raw, ctx) =>
-  projectILView(raw, { audio: ctx.audio, stored: ctx.stored }) as unknown as ClientPayload;
+  projectILView(raw, { audio: ctx.audio, stored: ctx.stored, now: ctx.now }) as unknown as ClientPayload;
 
 const PROJECTORS: Record<DetTaskType, Projector> = {
   // RR-419 (DET-02): ONE word at a time from the server-side pool. The view is the current word's TEXT and the clock — never `real`,
@@ -185,7 +185,7 @@ const PROJECTORS: Record<DetTaskType, Projector> = {
   // `rubric` is never mentioned by the projection: `rubric.reference` is the
   // rater's target in prose — an answer key wearing a different name.
   INTERACTIVE_WRITING: (p, ctx) =>
-    projectIWView(p, { stored: ctx.stored }) as unknown as ClientPayload,
+    projectIWView(p, { stored: ctx.stored, now: ctx.now }) as unknown as ClientPayload,
 
   // Single submission, so nothing is withheld by time — only `rubric`, which is
   // withheld by field. The projection also carries the practice note verbatim:

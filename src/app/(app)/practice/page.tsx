@@ -14,6 +14,8 @@ import { SUBSCORE_KEYS, SUBSCORE_LABEL, SUBSCORE_MEANING } from "@/lib/det/types
 import { buildDashboard } from "@/lib/det/dashboard";
 import { DET_MAX, DET_MIN, DET_STEP } from "@/lib/det/scale";
 import { taskCards } from "@/lib/det/task-cards";
+import { liveCounts } from "@/lib/det/live-counts";
+import { isAlwaysFree } from "@/lib/det/always-free";
 import { FreeTimeBanner } from "@/components/FreeTimeBanner";
 import { isTasteActive } from "@/lib/billing/taste";
 import { SkillCard } from "@/lively/blocks";
@@ -23,6 +25,7 @@ import { ProgressMeter } from "@/components/almi-dashboard/ProgressMeter";
 import { NextStepCard } from "@/components/almi-dashboard/NextStepCard";
 import { TargetPlanner } from "@/components/almi-dashboard/TargetPlanner";
 import { TaskTabs } from "@/components/det/TaskTabs";
+import { StudyPlan } from "@/components/det/StudyPlan";
 
 export default async function PracticePage() {
   const user = await requireUser();
@@ -31,7 +34,7 @@ export default async function PracticePage() {
 
   const attempts = await prisma.detAttempt.findMany({
     where: { userId: user.id, status: "SCORED" },
-    select: { taskType: true, status: true, pointsEarned: true, pointsMax: true, submittedAt: true },
+    select: { taskType: true, status: true, pointsEarned: true, pointsMax: true, submittedAt: true, feedback: true },
     orderBy: { submittedAt: "desc" },
     take: 500,
   });
@@ -40,14 +43,18 @@ export default async function PracticePage() {
   const nextDef = DET_TASKS[d.next.taskType];
   const firstName = user.name?.trim().split(/\s+/)[0];
 
+  const counts = await liveCounts();
   const cards = taskCards((def) =>
-    def.scoringMode !== "AI"
+    isAlwaysFree(def.taskType)
+      ? def.scoringMode === "AI" ? "Auto-marked · Free · AI summary feedback in Pro" : "Auto-marked · Free"
+      : def.scoringMode !== "AI"
       ? def.skill === "SPEAKING"
         ? "Auto-marked"
         : "Auto-marked · Free"
       : free48 && (def.skill === "WRITING" || def.skill === "SPEAKING")
         ? "AI feedback · 1 free in your 48 hours"
         : "AI feedback · Pro",
+    { counts: counts?.bySlug },
   );
 
   return (
@@ -116,6 +123,8 @@ export default async function PracticePage() {
         </div>
       </section>
 
+      <StudyPlan storageKey="almidet.target.v1" estimate={d.estimate} />
+
       <section aria-labelledby="skills-h">
         <h2 id="skills-h" className="lv-h3 lv-ink">Your four subscores</h2>
         {empty && (
@@ -159,9 +168,12 @@ export default async function PracticePage() {
             <h2 id="tasks-h" className="lv-h2 lv-ink">Choose a task</h2>
             <p className="lv-muted mt-1 max-w-2xl text-base">The task types of the 2026 test, by skill, with the official time and count for each.</p>
           </div>
-          <Link href="/practice/mock" className="lv-btn lv-btn-ghost lv-btn-sm text-[var(--lv-ink)]">
-            Mock test (Pro)
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/practice/words" className="lv-btn lv-btn-ghost lv-btn-sm text-[var(--lv-ink)]">Words to review</Link>
+            <Link href="/practice/mock" className="lv-btn lv-btn-ghost lv-btn-sm text-[var(--lv-ink)]">
+              Mock test (Pro)
+            </Link>
+          </div>
         </div>
         <div className="mt-6">
           <TaskTabs cards={cards} />

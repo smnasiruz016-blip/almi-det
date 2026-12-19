@@ -10,12 +10,13 @@
 // src/lib/det/client-payload.ts). Showing it here would hand the test-taker the
 // exact sentence they are scored on.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
 import { TIME_UP_FLOOR_LINE, timeUpOutcome } from "@/lib/det/time-up";
+import { restartOnServer, useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 export function WriteAboutPhotoComposer({
   attemptId,
@@ -31,7 +32,7 @@ export function WriteAboutPhotoComposer({
   minWords: number;
 }) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(attemptId, "text", "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
@@ -44,23 +45,17 @@ export function WriteAboutPhotoComposer({
   const ready = !belowAiFloor(text);
   // RR-419: the official time is 1 minute. When it is over the text is locked (nothing is sent without the learner pressing Submit,
   // because this is the AI-rated task).
-  const [left, setLeft] = useState(60);
+  // RR-476: the minute runs from the moment the server opened the item, so a reload keeps it.
+  const { left, restart } = useCountdown({ seconds: 60, elapsedMs: useItemElapsedMs() });
   // RR-465: at zero under the floor the learner is never stuck: the honest line with "Try again" / "Next item" (never in the mock).
   const inMock = useInMock();
   const outcome = timeUpOutcome({ secondsLeft: left, text, inMock });
   const tryAgain = () => {
     setStartedAt(Date.now());
-    setLeft(60);
+    restart();
+    void restartOnServer(attemptId, "clock");
     setError(null);
   };
-  useEffect(() => {
-    const t = setInterval(() => {
-      const s = Math.max(0, 60 - Math.floor((Date.now() - startedAt) / 1000));
-      setLeft(s);
-      if (s <= 0) clearInterval(t);
-    }, 500);
-    return () => clearInterval(t);
-  }, [startedAt]);
 
   // RR-460: in the mock, when the section's time is up, what is written is sent (the server records "too short" under the floor).
   useMockTimeUp(() => (submitting ? undefined : submit()));
@@ -111,7 +106,7 @@ export function WriteAboutPhotoComposer({
         {imageUrl ? (
           // Plain <img> (no next/image domain config needed for the checkpoint).
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt={alt} className="h-56 w-full object-cover" />
+          <img src={imageUrl} alt={alt} className="max-h-[60vh] min-h-40 w-full object-contain" />
         ) : (
           <div className="flex h-56 items-center justify-center bg-almi-accent/10 px-6 text-center">
             <span className="text-sm font-medium text-almi-ink">{alt}</span>

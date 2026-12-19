@@ -17,9 +17,10 @@
 // about to be scored on speech deserves to know up front that the score comes
 // from a transcript and says nothing about their accent.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMicRecorder } from "@/components/det/useMicRecorder";
+import { useCountdown, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 export type SpokenView = {
   /** Printed prompt, or null when the task is audio-only. */
@@ -38,12 +39,7 @@ export type SpokenView = {
 
 /** The planning-time countdown. Recording may start at any moment; when planning time is over the learner is told to begin. */
 function PrepClock({ seconds, started }: { seconds: number; started: boolean }) {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    if (started) return;
-    const t = setInterval(() => setLeft((s) => (s <= 1 ? (clearInterval(t), 0) : s - 1)), 1000);
-    return () => clearInterval(t);
-  }, [started]);
+  const { left } = useCountdown({ seconds, elapsedMs: useItemElapsedMs(), running: !started });
   if (started) return null;
   return (
     <p className="mt-3 text-xs font-semibold text-almi-accent-deep" aria-live="polite">

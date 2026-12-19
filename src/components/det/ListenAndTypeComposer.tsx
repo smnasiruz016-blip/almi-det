@@ -4,10 +4,11 @@
 // never reaches the client) a limited number of times; the user types what they
 // hear. Marking is server-side and lenient.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { formatClock } from "@/components/det/useStagedAttempt";
+import { useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
 
 /** RR-419 · the official time for one sentence (DET Question Guide 2026): 1 minute. What is typed when it runs out is sent. */
 const SECONDS = 60;
@@ -23,29 +24,18 @@ export function ListenAndTypeComposer({
 }) {
   const router = useRouter();
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [plays, setPlays] = useState(0);
-  const [typed, setTyped] = useState("");
+  // RR-476: the plays used and the text survive a reload, like the clock.
+  const [plays, setPlays] = useDraft(attemptId, "plays", 0);
+  const [typed, setTyped] = useDraft(attemptId, "typed", "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audioError, setAudioError] = useState(false);
   const startedAt = useState(() => Date.now())[0];
-  const [left, setLeft] = useState(SECONDS);
   const sent = useRef(false);
   const typedRef = useRef("");
   typedRef.current = typed;
 
-  useEffect(() => {
-    const t = setInterval(() => {
-      const s = Math.max(0, SECONDS - Math.floor((Date.now() - startedAt) / 1000));
-      setLeft(s);
-      if (s <= 0) {
-        clearInterval(t);
-        void submit();
-      }
-    }, 500);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clock per attempt
-  }, [startedAt]);
+  const { left } = useCountdown({ seconds: SECONDS, elapsedMs: useItemElapsedMs(), onZero: () => void submit() });
 
   function play() {
     if (plays >= MAX_PLAYS) return;

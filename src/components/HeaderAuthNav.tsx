@@ -18,7 +18,7 @@ export function HeaderAuthNav() {
           {item.label}
         </Link>
       ))}
-      {signedIn ? null : (
+      {signedIn !== false ? null : (
         <Link
           href={GET_STARTED_HREF}
           className="inline-flex min-h-[40px] items-center justify-center bg-almi-coral px-5 py-2 text-sm font-semibold text-almi-ink hover:bg-almi-coral-deep focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-almi-coral/30"

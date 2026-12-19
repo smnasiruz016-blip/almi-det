@@ -14,8 +14,17 @@ export async function loadAudio(taskType: DetTaskType, itemId: string): Promise<
   return audio;
 }
 
+// RR-476: the word pool is read for every word answered, now by visitors too. One copy per server for 10 minutes instead of a read of the
+// whole bank per word. It holds words only (no learner data) and never leaves the server.
+const POOL_MS = 10 * 60_000;
+const pools = new Map<DetTaskType, { at: number; pool: PoolWord[] }>();
+
 export async function loadPool(taskType: DetTaskType): Promise<PoolWord[] | undefined> {
   if (!stageDriverFor(taskType)?.needsPool) return undefined;
+  const kept = pools.get(taskType);
+  if (kept && Date.now() - kept.at < POOL_MS) return kept.pool;
   const items = await prisma.detItem.findMany({ where: { taskType, active: true }, select: { id: true, difficulty: true, payload: true } });
-  return poolFromItems(items);
+  const pool = poolFromItems(items);
+  if (pool.length) pools.set(taskType, { at: Date.now(), pool });
+  return pool;
 }

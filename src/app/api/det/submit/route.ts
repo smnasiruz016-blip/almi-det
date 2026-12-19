@@ -22,6 +22,8 @@ import {
 import { isSpeakingTask, speakingTaskFor, speakingTaskTypes } from "@/lib/det/speaking-tasks";
 import { belowAiFloor } from "@/lib/det/words";
 import { mockSubmitRefusal } from "@/lib/det/mock-close";
+import { isGuestAttempt, submitGuest } from "@/lib/det/guest";
+import { isAlwaysFree } from "@/lib/det/always-free";
 
 export const runtime = "nodejs";
 
@@ -31,11 +33,6 @@ const AI_WRITING_TYPES = (Object.keys(DET_TASKS) as (keyof typeof DET_TASKS)[]).
 );
 
 export async function POST(req: Request): Promise<NextResponse> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
-  }
-
   const contentType = req.headers.get("content-type") ?? "";
   let attemptId = "";
   let responseValue: unknown = {};
@@ -65,6 +62,17 @@ export async function POST(req: Request): Promise<NextResponse> {
 
   if (!attemptId) {
     return NextResponse.json({ ok: false, error: "Missing attemptId" }, { status: 400 });
+  }
+  // RR-476: a visitor's free objective practice (no account, nothing stored here, no AI): src/lib/det/guest.ts
+  if (isGuestAttempt(attemptId)) {
+    if (audio) return NextResponse.json({ ok: false, error: "This task needs an account." }, { status: 401 });
+    const r = await submitGuest(attemptId, responseValue);
+    return NextResponse.json(r.body, { status: r.status });
+  }
+
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
   }
 
   const attempt = await prisma.detAttempt.findFirst({
@@ -159,9 +167,8 @@ export async function POST(req: Request): Promise<NextResponse> {
       );
       if (!gate.ok) return NextResponse.json(gate.body, { status: gate.status });
       releaseFree = gate.release;
-    } else if (!hasPaidAccess(user)) {
-      // RR-397: paid only. Interactive Listening (its Part C is AI-rated) is not part of the free 48 hours, which give
-      // 1 AI-scored Writing + 1 AI-scored Speaking.
+    } else if (!hasPaidAccess(user) && !isAlwaysFree(attempt.taskType)) {
+      // RR-397: paid only. RR-476: Interactive Listening is free to practice; without Pro its summary is not rated by AI (aiAllowed).
       return NextResponse.json(
         { ok: false, error: "AI feedback on this task is part of AlmiDET Pro. Unlock for $12/month.", upgradeUrl: "/pricing" },
         { status: 402 },
@@ -201,9 +208,13 @@ export async function POST(req: Request): Promise<NextResponse> {
     ? handler.prepareResponse({ stored: attempt.response, incoming: responseValue })
     : responseValue;
 
+  // RR-476: an always-free task never asks the AI for a learner without paid access; only its keyed parts are scored.
+  const aiAllowed = !isAlwaysFree(attempt.taskType) || hasPaidAccess(user);
+
   let run;
   try {
     run = await handler.run({
+      ai: aiAllowed,
       payload: attempt.item.payload,
       response: scoredResponse,
       userId: user.id,

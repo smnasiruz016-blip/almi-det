@@ -36,7 +36,7 @@ const WS = "WRITING_SAMPLE";
 /** The exact key set each projection may carry. */
 const ALLOWED = {
   iwRoot: ["stage", "topic", "register", "part1", "part2"],
-  iwPart: ["key", "prompt", "minWords", "seconds", "text", "locked"],
+  iwPart: ["key", "prompt", "minWords", "seconds", "prepSeconds", "elapsedMs", "text", "locked"], // RR-476: the 30 s to plan, and how long the part has been open
   wsRoot: [
     "category",
     "topic",

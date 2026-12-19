@@ -67,7 +67,7 @@ export type StagePatch = Partial<StoredAnswers> & { run?: unknown };
 
 /** What a driver may need beyond the payload. `now` is the server's clock (timed steps); `pool` is a task's shared item pool (Read
  *  and Select draws its words from every active item, keyed answers included, and the pool never leaves the server). */
-export type StageContext = { now?: number; pool?: unknown; seed?: string };
+export type StageContext = { now?: number; /** RR-476: when the server opened this item (ms), for a part that has one shared clock */ startedAt?: number; pool?: unknown; seed?: string; /** RR-476 · Interactive Speaking: the follow-up the interviewer chose (a pool index), or null */ pick?: number | null };
 
 export type StageAdvance =
   | { ok: true; progress: StageProgress; patch: StagePatch }
@@ -103,6 +103,15 @@ export type StageDriver = {
   /** RR-419: the driver needs the shared pool (loaded server-side by src/lib/det/projection-context.ts). */
   needsPool?: boolean;
 };
+
+/** RR-476 · a later part's own start (ms), stamped by the stage driver when the server opened that part, so a reload keeps its clock. */
+export function partStartedAt(stored: unknown): number | null {
+  const run = (stored as { run?: { partAt?: unknown } } | null | undefined)?.run;
+  return run && typeof run.partAt === "number" ? run.partAt : null;
+}
+
+/** How long that part has been open, in ms (0 when its start is not recorded: attempts made before RR-476). */
+export const partElapsedMs = (stored: unknown, now: number): number => Math.max(0, now - (partStartedAt(stored) ?? now));
 
 /** Progress as the server recorded it, or the task's start state. Never throws:
  *  an unreadable response means the attempt has not begun, not that it is

@@ -1,7 +1,7 @@
 "use client";
 
 // Hamburger menu for screens below lg. Mirrors the desktop nav exactly —
-// same items, same hrefs, same "Get Started" CTA. Closes on link click or
+// same items, same hrefs, same free button. Closes on link click or
 // Esc.
 
 import { useEffect, useState } from "react";
@@ -85,7 +85,7 @@ export function HeaderMobileMenu() {
                 {item.label}
               </Link>
             ))}
-            {signedIn ? null : (
+            {signedIn !== false ? null : (
               <Link
                 href={GET_STARTED_HREF}
                 onClick={() => setOpen(false)}

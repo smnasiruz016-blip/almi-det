@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { guestAttempt, isGuestAttempt } from "@/lib/det/guest";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -18,16 +19,16 @@ export async function GET(
   _req: Request,
   ctx: { params: Promise<{ attemptId: string }> },
 ): Promise<Response> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
-  }
   const { attemptId } = await ctx.params;
 
-  const attempt = await prisma.detAttempt.findFirst({
-    where: { id: attemptId, userId: user.id },
-    select: { itemId: true, taskType: true },
-  });
+  let attempt: { itemId: string; taskType: string } | null;
+  if (isGuestAttempt(attemptId)) {
+    attempt = (await guestAttempt({ id: attemptId }))?.attempt ?? null; // RR-476: a visitor's own open item
+  } else {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+    attempt = await prisma.detAttempt.findFirst({ where: { id: attemptId, userId: user.id }, select: { itemId: true, taskType: true } });
+  }
   if (!attempt || attempt.taskType !== "LISTEN_AND_TYPE") {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }

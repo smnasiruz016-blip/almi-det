@@ -39,6 +39,8 @@ export const irV2PayloadSchema = z.object({
   idea: choice,
   titleQuestion: choice,
   minutes: z.union([z.literal(7), z.literal(8)]),
+  /** RR-476 · one line per question on why the key is right. SERVER-ONLY until the attempt is marked. */
+  reasons: z.object({ blanks: z.string(), passage: z.string(), idea: z.string(), title: z.string() }).partial().optional(),
 });
 export type IRv2 = z.infer<typeof irV2PayloadSchema>;
 export const isIRv2 = (p: unknown): boolean => (p as { version?: unknown } | null)?.version === 2;

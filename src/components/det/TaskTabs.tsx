@@ -23,6 +23,11 @@ export type TaskCard = {
   facts: { time: string; prep: string; perTest: string; subscore: string } | null;
   /** e.g. "Auto-marked · Free" (dashboard only) */
   tag?: string;
+  /** RR-476: how many items are live (from the database), and where the button goes */
+  count?: number;
+  href?: string;
+  /** RR-476: the note on an extra-practice card */
+  extraNote?: string;
 };
 
 // RR-421: each tab carries its big skill icon and colour; the panel slides in when the tab changes (lively kit, reduced motion = still).
@@ -80,8 +85,8 @@ export function TaskTabs({ cards, initial = "READING" }: { cards: TaskCard[]; in
       <div key={tab} role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${tab}`} className="lv-slide-in mt-8">
         {tab === "EXTRA" && (
           <p className="mb-4 text-sm text-almi-text">
-            These two are not part of the 2026 Duolingo English Test. They stay here as extra speaking practice and never
-            appear in the mock test.
+            These are not part of the 2026 Duolingo English Test. They stay here as extra practice and never appear in the mock
+            test.
           </p>
         )}
         <ul className="grid gap-4 md:grid-cols-2">
@@ -95,6 +100,7 @@ export function TaskTabs({ cards, initial = "READING" }: { cards: TaskCard[]; in
                 {c.tag && <span className="text-right text-xs text-almi-text-muted">{c.tag}</span>}
               </div>
               <p className="mt-3 flex-1 text-base text-almi-text">{c.blurb}</p>
+              {c.count ? <p className="mt-3 text-sm font-bold text-almi-ink">{c.count} {c.count === 1 ? "item" : "items"} to practice</p> : null}
               {c.facts ? (
                 <dl className={`mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl ${current.tint} p-4 text-sm`}>
                   <div>
@@ -115,10 +121,10 @@ export function TaskTabs({ cards, initial = "READING" }: { cards: TaskCard[]; in
                   </div>
                 </dl>
               ) : (
-                <p className="mt-4 rounded-xl bg-almi-bg-peach p-3 text-xs text-almi-ink">Extra practice · not in the 2026 test</p>
+                <p className="mt-4 rounded-xl bg-almi-bg-peach p-3 text-xs text-almi-ink">{c.extraNote ?? "Extra practice · not in the 2026 test"}</p>
               )}
               <Link
-                href={`/practice/${c.slug}`}
+                href={c.href ?? `/practice/${c.slug}`}
                 className="lv-btn lv-btn-primary lv-btn-sm mt-5 self-start"
               >
                 Practice <Icon.Arrow size={18} />

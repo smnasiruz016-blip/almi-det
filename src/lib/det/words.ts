@@ -40,6 +40,13 @@ export function tooShortFeedback(text: string): TooShortFeedback {
 /** The feedback stored when a mock section closed on time with nothing gradable saved. */
 export type NoAnswerFeedback = { noAnswer: true; reason: "TIME_UP" | "TIME_UP_AWAY" };
 
+/** RR-476 · Interactive Listening practiced without Pro: the keyed parts are scored, the summary is not rated by AI. */
+export type SelfCheckFeedback = { selfCheck: true };
+export const SELF_CHECK_FEEDBACK: SelfCheckFeedback = { selfCheck: true };
+export function isSelfCheckFeedback(fb: unknown): fb is SelfCheckFeedback {
+  return !!fb && typeof fb === "object" && (fb as { selfCheck?: unknown }).selfCheck === true;
+}
+
 export function isTooShortFeedback(fb: unknown): fb is TooShortFeedback {
   return !!fb && typeof fb === "object" && (fb as { tooShort?: unknown }).tooShort === true;
 }

@@ -30,6 +30,7 @@ import { stageDriverFor } from "@/lib/det/staged-drivers";
 import { mergeStoredAnswers, readStageProgress } from "@/lib/det/staged";
 import { speakingTaskFor, speakingTaskTypes } from "@/lib/det/speaking-tasks";
 import { mockSubmitRefusal } from "@/lib/det/mock-close";
+import { chooseFollowUp } from "@/lib/det/tasks/interviewer";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -191,7 +192,9 @@ export async function POST(req: Request): Promise<NextResponse> {
       return NextResponse.json({ ok: false, error: "Invalid turn" }, { status: 400 });
     }
 
-    const advanced = driver.advance(attempt.item.payload, attempt.response, step.data);
+    // RR-476: in a version-3 interview the next question is a pre-recorded follow-up chosen from what was just said.
+    const pick = await chooseFollowUp({ payload: attempt.item.payload, stored: attempt.response, turnIndex, transcript: turn.transcript, userId: user.id });
+    const advanced = driver.advance(attempt.item.payload, attempt.response, step.data, { pick });
     if (!advanced.ok) {
       await release();
       return NextResponse.json(

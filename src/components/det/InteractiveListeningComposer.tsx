@@ -30,6 +30,9 @@ import { AI_FLOOR_HINT, belowAiFloor, countWords } from "@/lib/det/words";
 import { useMockTimeUp } from "@/components/det/useMockTimeUp";
 import { TimeUpUnderFloor, useInMock } from "@/components/det/TimeUpUnderFloor";
 import { timeUpOutcome } from "@/lib/det/time-up";
+import { formatClock } from "@/components/det/useStagedAttempt";
+import { restartOnServer, useCountdown, useDraft, useItemElapsedMs } from "@/components/det/AttemptClock";
+import { IL_CONVERSATION_SECONDS } from "@/lib/det/il-stages";
 
 export type { ILView };
 
@@ -51,12 +54,20 @@ export function InteractiveListeningComposer({
 }) {
   const router = useRouter();
   const [view, setView] = useState<ILView>(initialView);
-  const [filled, setFilled] = useState<Record<string, string>>(initialView.complete.filled);
+  const [filled, setFilled] = useDraft<Record<string, string>>(attemptId, "filled", initialView.complete.filled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startedAt = useState(() => Date.now())[0];
 
   const blanks = view.complete.text.filter((c) => c.kind === "blank");
+  // RR-476: the official 6 minutes 30 seconds for Parts 1 and 2 together, from the moment the server opened the item. At zero the
+  // answers given so far are kept and the summary opens.
+  const { left } = useCountdown({
+    seconds: IL_CONVERSATION_SECONDS,
+    elapsedMs: useItemElapsedMs(),
+    running: view.stage !== "C",
+    onZero: () => void advance({ kind: "timeup", filled }),
+  });
 
   async function advance(step: unknown) {
     setBusy(true);
@@ -115,9 +126,14 @@ export function InteractiveListeningComposer({
     <div className="space-y-6">
       <p className="text-sm text-almi-text">{prompt}</p>
 
-      <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">
-        {STAGE_LABEL[view.stage]}
-      </p>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-almi-accent-deep">{STAGE_LABEL[view.stage]}</p>
+        {view.stage !== "C" && (
+          <span role="timer" className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${left <= 30 ? "bg-almi-coral/15 text-almi-coral-deep" : "bg-almi-bg-peach text-almi-ink"}`}>
+            {formatClock(left)} left for Parts 1 and 2
+          </span>
+        )}
+      </div>
 
       <div className={CARD}>
         <p className="text-sm text-almi-ink">
@@ -462,8 +478,7 @@ function SummarizeStage({
   busy: boolean;
   onSubmit: (summary: string) => void | Promise<void>;
 }) {
-  const [text, setText] = useState("");
-  const [left, setLeft] = useState(summarize.seconds);
+  const [text, setText] = useDraft(attemptId, "summary", "");
   const sent = useRef(false);
 
   // One submit, whichever comes first — the button or the clock. `sent` is a ref
@@ -483,27 +498,19 @@ function SummarizeStage({
   const inMock = useInMock();
   const inMockRef = useRef(inMock);
   inMockRef.current = inMock;
-  const [round, setRound] = useState(0);
+  const { left, restart } = useCountdown({
+    seconds: summarize.seconds,
+    elapsedMs: summarize.elapsedMs,
+    onZero: () => {
+      if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return;
+      void submit(textRef.current);
+    },
+  });
   const outcome = timeUpOutcome({ secondsLeft: left, text, inMock });
   const tryAgain = () => {
-    setLeft(summarize.seconds);
-    setRound((r) => r + 1);
+    restart();
+    void restartOnServer(attemptId, "clock");
   };
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setLeft((s) => {
-        if (s <= 1) {
-          clearInterval(id);
-          if (timeUpOutcome({ secondsLeft: 0, text: textRef.current, inMock: inMockRef.current }) === "under-floor") return 0;
-          submit(textRef.current);
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [submit, round]);
 
   const words = countWords(text); // RR-460: a word must contain a letter or a digit
   const low = left <= 15;

@@ -77,8 +77,77 @@ const v2Schema = z.object({
   }),
 });
 
+/**
+ * RR-476 · version 3: two topics, each an opening question and a POOL of pre-recorded follow-ups. After each answer the next question is
+ * chosen from the pool by what the learner said (src/lib/det/tasks/interviewer.ts; followUpFallback below when the AI cannot be asked).
+ * The choice is stored with the answer it followed, so a reload asks the same question. `model` is SERVER-ONLY until the set is marked.
+ */
+const questionAndModel = z.object({ q: z.string().min(1), model: z.string().min(1) });
+const v3Schema = z.object({
+  version: z.literal(3),
+  title: z.string().min(1),
+  register: z.string().min(1),
+  maxSeconds: z.literal(35),
+  topics: z.array(z.object({ topic: z.string().min(1), turns: z.union([z.literal(3), z.literal(4)]), opening: questionAndModel, pool: z.array(questionAndModel).min(4).max(19) })).length(2),
+  rubric: z.object({ traits: z.array(z.string().min(1)).min(1), reference: z.string().min(1) }),
+});
+
 export const interactiveSpeakingV2Schema = v2Schema;
-export const interactiveSpeakingPayloadSchema = z.union([v2Schema, legacySchema]);
+export const interactiveSpeakingV3Schema = v3Schema;
+export const interactiveSpeakingPayloadSchema = z.union([v3Schema, v2Schema, legacySchema]);
+export type ISPayloadV3 = z.infer<typeof v3Schema>;
+export const isV3 = (p: ISPayload): p is ISPayloadV3 => "version" in p && p.version === 3;
+
+/** DetItemAudio.seg for a v3 question: topic*20 + slot (0 = the opening, n = follow-up n of the pool, from 1). */
+export const isV3Seg = (topic: number, poolIndex: number | null) => topic * 20 + (poolIndex === null ? 0 : poolIndex + 1);
+export function isV3Clips(p: ISPayloadV3): { seg: number; label: string; text: string }[] {
+  return p.topics.flatMap((t, ti) => [
+    { seg: isV3Seg(ti, null), label: `topic-${ti + 1}-opening`, text: t.opening.q },
+    ...t.pool.map((x, i) => ({ seg: isV3Seg(ti, i), label: `topic-${ti + 1}-follow-up-${i + 1}`, text: x.q })),
+  ]);
+}
+
+/** The follow-ups chosen so far, per topic (pool indexes, in the order asked). */
+const v3RunSchema = z.object({ kind: z.literal("is3"), picks: z.array(z.array(z.number().int().nonnegative())).length(2) });
+export function readISPicks(stored: unknown): number[][] {
+  const r = v3RunSchema.safeParse((stored as { run?: unknown } | null | undefined)?.run);
+  return r.success ? r.data.picks : [[], []];
+}
+
+/** Which topic and which turn inside it a whole-interview turn index is. */
+export function v3Position(p: ISPayloadV3, index: number): { topic: number; within: number } {
+  return index < p.topics[0].turns ? { topic: 0, within: index } : { topic: 1, within: index - p.topics[0].turns };
+}
+
+/** When answering turn `index` makes a follow-up due, the topic and the pool entries not asked yet. Null when the next question is an
+ *  opening or the interview is over. */
+export function followUpDue(p: ISPayloadV3, index: number, picks: number[][]): { topic: number; open: number[] } | null {
+  const total = isTotalTurns(p);
+  if (index + 1 >= total) return null;
+  const next = v3Position(p, index + 1);
+  if (next.within === 0) return null;
+  const used = new Set(picks[next.topic] ?? []);
+  const open = p.topics[next.topic].pool.map((_, i) => i).filter((i) => !used.has(i));
+  return open.length ? { topic: next.topic, open } : null;
+}
+
+const STOP = new Set("about also and are because but can could did does for from have how into just like more most much not often other people some than that the their them then there these they think this very was were what when where which who why will with would you your".split(" "));
+const contentWords = (s: string) => new Set((s.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !STOP.has(w)).map((w) => w.replace(/(ing|ed|es|s)$/, "")));
+
+/** No AI available: the open follow-up whose question and sample answer share the most content words with what was just said. Still
+ *  depends on the answer; with nothing in common (or silence) the first open question is asked. Deterministic. */
+export function followUpFallback(p: ISPayloadV3, topic: number, open: number[], transcript: string): number {
+  const said = contentWords(transcript);
+  let best = open[0], bestScore = 0;
+  for (const i of open) {
+    const x = p.topics[topic].pool[i];
+    let score = 0;
+    for (const w of contentWords(x.q)) if (said.has(w)) score += 3;
+    for (const w of contentWords(x.model)) if (said.has(w)) score += 1;
+    if (score > bestScore) { best = i; bestScore = score; }
+  }
+  return best;
+}
 
 export type ISPayload = z.infer<typeof interactiveSpeakingPayloadSchema>;
 export type ISPayloadV2 = z.infer<typeof v2Schema>;
@@ -131,11 +200,22 @@ export function isPath(firstTwo: [string | undefined, string | undefined]): "har
   return avg >= IS_HARDER_WORDS ? "harder" : "easier";
 }
 
-export type ResolvedTurn = { question: string; maxSeconds: number; seg: number; topic: string; path: "harder" | "easier" | null };
+export type ResolvedTurn = { question: string; maxSeconds: number; seg: number; topic: string; path: "harder" | "easier" | null; /** v3 only, SERVER-ONLY until the set is marked */ model?: string };
 
 /** The turns this taker meets, in order. For v2 the path of questions 3-4 is decided from the topic's first two stored answers; a turn
  *  whose path is not decidable yet (its earlier answers are not stored) is not returned, so the list never runs ahead of the taker. */
-export function resolveISTurns(p: ISPayload, text: Record<string, string>): ResolvedTurn[] {
+export function resolveISTurns(p: ISPayload, text: Record<string, string>, stored?: unknown): ResolvedTurn[] {
+  if (isV3(p)) {
+    const picks = readISPicks(stored);
+    const out: ResolvedTurn[] = [];
+    for (let ti = 0; ti < p.topics.length; ti++) {
+      const t = p.topics[ti];
+      out.push({ question: t.opening.q, maxSeconds: p.maxSeconds, seg: isV3Seg(ti, null), topic: t.topic, path: null, model: t.opening.model });
+      for (const i of (picks[ti] ?? []).slice(0, t.turns - 1)) if (t.pool[i]) out.push({ question: t.pool[i].q, maxSeconds: p.maxSeconds, seg: isV3Seg(ti, i), topic: t.topic, path: null, model: t.pool[i].model });
+      if (out.length < (ti === 0 ? t.turns : p.topics[0].turns + t.turns)) return out;
+    }
+    return out;
+  }
   if (!isV2(p)) return p.turns.map((t, i) => ({ question: t.question, maxSeconds: t.maxSeconds, seg: isTurnSeg(i), topic: p.topic, path: null }));
   const out: ResolvedTurn[] = [];
   let k = 0;
@@ -160,10 +240,11 @@ export function resolveISTurns(p: ISPayload, text: Record<string, string>): Reso
 
 /** How many questions the whole set has (6-8 for v2). */
 export function isTotalTurns(p: ISPayload): number {
+  if (isV3(p)) return p.topics[0].turns + p.topics[1].turns;
   return isV2(p) ? p.topics.reduce((n, t) => n + (t.q4 ? 4 : 3), 0) : p.turns.length;
 }
 
-export const isTopicLabel = (p: ISPayload) => (isV2(p) ? p.topics.map((t) => t.topic).join(" and ") : p.topic);
+export const isTopicLabel = (p: ISPayload) => (isV2(p) || isV3(p) ? p.topics.map((t) => t.topic).join(" and ") : p.topic);
 
 // ------------------------------------------------------------- progress ----
 
@@ -227,12 +308,12 @@ export function projectISView(
   const progress = readISProgress(input.stored);
   const { text } = readStoredAnswers(input.stored);
   const total = isTotalTurns(p);
-  const turns = resolveISTurns(p, text);
+  const turns = resolveISTurns(p, text, input.stored);
   const answered = turns.filter((_, i) => (text[isTurnKey(i)] ?? "").length > 0).length;
 
   const done = progress.stage === "done" || progress.turn >= total;
   const t = done ? undefined : turns[progress.turn];
-  const topics = isV2(p) ? p.topics.map((x) => x.topic) : [p.topic];
+  const topics = isV2(p) || isV3(p) ? p.topics.map((x) => x.topic) : [p.topic];
 
   return {
     stage: done ? "done" : "turn",
@@ -278,6 +359,7 @@ export function advanceIS(
   payload: ISPayload,
   progress: StageProgress,
   step: ISStep,
+  ctx: { stored?: unknown; pick?: number | null } = {},
 ): StageAdvance {
   if (progress.stage === "done") {
     return { ok: false, error: "This interview is already finished." };
@@ -290,6 +372,17 @@ export function advanceIS(
   }
   const total = isTotalTurns(payload);
   const last = step.index + 1 >= total;
+  if (isV3(payload)) {
+    const picks = readISPicks(ctx.stored).map((x) => [...x]);
+    const due = followUpDue(payload, step.index, picks);
+    // the caller's pick counts only when it is a question still open; anything else falls back to the deterministic choice
+    if (due) picks[due.topic].push(ctx.pick != null && due.open.includes(ctx.pick) ? ctx.pick : followUpFallback(payload, due.topic, due.open, step.transcript));
+    return {
+      ok: true,
+      progress: last ? { stage: "done", turn: total } : { stage: "turn", turn: step.index + 1 },
+      patch: { text: { [isTurnKey(step.index)]: step.transcript }, run: { kind: "is3", picks } },
+    };
+  }
   return {
     ok: true,
     progress: last ? { stage: "done", turn: total } : { stage: "turn", turn: step.index + 1 },
@@ -301,8 +394,10 @@ export function advanceIS(
 export function isTranscripts(
   payload: ISPayload,
   text: Record<string, string>,
-): { question: string; transcript: string; topic: string; path: "harder" | "easier" | null }[] {
-  return resolveISTurns(payload, text).map((t, i) => ({
+  stored?: unknown,
+): { question: string; transcript: string; topic: string; path: "harder" | "easier" | null; model?: string }[] {
+  return resolveISTurns(payload, text, stored).map((t, i) => ({
+    model: t.model,
     question: t.question,
     transcript: text[isTurnKey(i)] ?? "",
     topic: t.topic,
