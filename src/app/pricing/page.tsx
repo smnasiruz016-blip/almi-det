@@ -42,7 +42,16 @@ export default async function PricingPage({
         </svg>
         <p className="lv-eyebrow lv-accent-text">Pricing</p>
         <h1 className="lv-h1 mx-auto mt-3 max-w-3xl text-balance">
-          Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
+          {/* RR-495 A4: a signed-in learner's 48 hours began at sign-up; they are not offered them again */}
+          {user ? (
+            <>
+              <span className="lv-accent-text">$12/month</span> unlocks the AI feedback and the timed mocks.
+            </>
+          ) : (
+            <>
+              Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
+            </>
+          )}
         </h1>
         <p className="lv-lead lv-muted mx-auto mt-5 max-w-2xl">
           One subscription for AI feedback and the timed mocks. Cancel anytime. The objective Reading and Listening tasks are{" "}

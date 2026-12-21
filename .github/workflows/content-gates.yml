@@ -42,6 +42,8 @@ jobs:
         run: node scripts/gates/lively-contrast.mjs
       - name: public honesty gate (RR-419, L/S/R/W subscores, no unscored claim, no invented social proof)
         run: node scripts/gates/public-honesty.mjs
+      - name: signed-in offer gate (RR-495, no "try free" or sign-up for a signed-in learner)
+        run: node scripts/gates/rr495-signed-in-offer.mjs && node scripts/gates/rr495-signed-in-offer.mjs --red
 
       # @smnasiruz016-blip/almi-data is a private GitHub Packages dependency;
       # .npmrc reads NODE_AUTH_TOKEN.

@@ -9,6 +9,7 @@ import { taskCards } from "@/lib/det/task-cards";
 import { FREE_PART_LINE } from "@/lib/billing/free-part";
 import { TaskTabs } from "@/components/det/TaskTabs";
 import { SignedOutOnly } from "@/components/SignedOutOnly";
+import { BySignIn } from "@/components/BySignIn";
 import { liveCounts } from "@/lib/det/live-counts";
 import { isAlwaysFree } from "@/lib/det/always-free";
 // RR-421: the lively kit
@@ -49,13 +50,19 @@ const STEPS = [
   { n: 3, title: "Track your progress", detail: "Your four subscore ranges, a target score and date, and what to practice next." },
 ] as const;
 
+// RR-495 A4: a signed-in learner's 48 hours began when the account was made (src/lib/billing/taste.ts), so they are never offered them.
+const TASTE_LINE = "Try free for 48 hours, no card. Then $12/month. Cancel anytime.";
+const PRICE_SIGNED_IN = "$12/month unlocks the AI feedback and the timed mocks. Cancel anytime.";
+const COST_SIGNED_IN =
+  "The objective Reading and Listening tasks are free. Everything else is $12/month. Cancel anytime. No hidden fees.";
+
 const PRICING_LINES = [
   "Every task type of the 2026 test, plus extra practice in older formats",
   "A full mock with the official number of each task, and a report with the overall score and eight subscores as ranges",
   "AI feedback on writing and speaking against the official criteria",
   "Listening, Speaking, Reading and Writing estimates on the 10–160 scale, shown as ranges",
   FREE_PART_LINE, // RR-460: the free part, worded from what the code does (src/lib/billing/free-part.ts)
-  "Try free for 48 hours, no card. Then $12/month. Cancel anytime.",
+  TASTE_LINE,
 ] as const;
 
 const FAQ = [
@@ -208,7 +215,12 @@ export default async function Home() {
             </SignedOutOnly>
           </>
         }
-        note="Reading and Listening tasks always free. AI feedback: try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+        note={
+          <BySignIn
+            signedOut="Reading and Listening tasks always free. AI feedback: try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+            signedIn="Reading and Listening tasks always free. AI feedback and the timed mocks: $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+          />
+        }
         art={<DashboardPicture />}
       />
 
@@ -272,17 +284,17 @@ export default async function Home() {
         <Reveal className="mx-auto max-w-3xl text-center">
           <p className="lv-eyebrow lv-accent-text">Pricing</p>
           <h2 id="pricing-h" className="lv-h2 mt-2">Simple, honest pricing</h2>
-          <p className="mt-4 text-2xl font-extrabold">Try free for 48 hours, no card. Then $12/month. Cancel anytime.</p>
+          <p className="mt-4 text-2xl font-extrabold"><BySignIn signedOut={TASTE_LINE} signedIn={PRICE_SIGNED_IN} /></p>
           <ul className="mx-auto mt-8 max-w-xl space-y-3 text-left text-base">
             {PRICING_LINES.map((line) => (
               <li key={line} className="flex items-start gap-3">
                 <Icon.Check size={22} className="mt-0.5 flex-shrink-0" style={{ color: "var(--lv-brand)" }} />
-                <span className="lv-muted">{line}</span>
+                <span className="lv-muted">{line === TASTE_LINE ? <BySignIn signedOut={line} signedIn={PRICE_SIGNED_IN} /> : line}</span>
               </li>
             ))}
           </ul>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <CtaLink href="/signup">Start practicing free</CtaLink>
+            <BySignIn signedOut={<CtaLink href="/signup">Start practicing free</CtaLink>} signedIn={<CtaLink href="/practice">Go to your practice</CtaLink>} />
             <Link href="/pricing" className="text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--lv-brand)]">See full pricing</Link>
           </div>
         </Reveal>
@@ -294,7 +306,7 @@ export default async function Home() {
           {FAQ.map((f) => (
             <Reveal key={f.q} className="lv-card p-6">
               <dt className="lv-h3 lv-ink">{f.q}</dt>
-              <dd className="lv-muted mt-2 text-base">{f.a}</dd>
+              <dd className="lv-muted mt-2 text-base">{f.q === "How much does AlmiDET cost?" ? <BySignIn signedOut={f.a} signedIn={COST_SIGNED_IN} /> : f.a}</dd>
             </Reveal>
           ))}
         </dl>
@@ -304,11 +316,22 @@ export default async function Home() {
       <section aria-labelledby="final-h" className="lv-section lv-tone-brand">
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 id="final-h" className="lv-h2">Practice honestly. Walk in ready.</h2>
-          <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Reading and Listening tasks are always free; AI feedback is free to try for 48 hours, no card.</p>
+          <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Reading and Listening tasks are always free;{" "}
+            <BySignIn signedOut="AI feedback is free to try for 48 hours, no card." signedIn="AI feedback and the timed mocks are $12/month." />
+          </p>
           <div className="mt-9">
-            <Link href="/signup" className="lv-btn" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>
-              Start practicing free <Icon.Arrow size={20} />
-            </Link>
+            <BySignIn
+              signedOut={
+                <Link href="/signup" className="lv-btn" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>
+                  Start practicing free <Icon.Arrow size={20} />
+                </Link>
+              }
+              signedIn={
+                <Link href="/practice" className="lv-btn" style={{ background: "var(--lv-deep)", color: "var(--lv-on-deep)" }}>
+                  Go to your practice <Icon.Arrow size={20} />
+                </Link>
+              }
+            />
           </div>
         </Reveal>
       </section>

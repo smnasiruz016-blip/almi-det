@@ -112,6 +112,24 @@ export const NOT_INVENTED: ReadonlySet<string> = new Set(["strift"]);
 /** Another word of the same length that is just as right in the sentence: "Their remarkable resiliency allowed …". */
 export const ALSO_RIGHT: Record<string, string[]> = { "FIB-40": ["iency"] };
 
+/** RR-495: the pack spells the American way, but a learner who writes the British form of the same length ("recognise" for
+ *  "recognize") has the word right. Returns those missing-letter forms for one blank (none when the form changes the shown letters). */
+export function britishForms(visiblePrefix: string, missingLetters: string): string[] {
+  const word = visiblePrefix + missingLetters;
+  const out = new Set<string>();
+  for (const [from, to] of [[/iz(e|ed|es|ing|ation|ations|er|ers)$/i, "is$1"], [/yz(e|ed|es|ing|er|ers)$/i, "ys$1"], [/^gray/i, "grey"]] as const) {
+    const v = word.replace(from, to);
+    if (v !== word && v.toLowerCase().startsWith(visiblePrefix.toLowerCase())) out.add(v.slice(visiblePrefix.length));
+  }
+  return [...out];
+}
+const withBritish = <T extends { kind: string }>(t: T): T => {
+  if (t.kind !== "blank") return t;
+  const b = t as unknown as { visiblePrefix: string; missingLetters: string; alsoAccept?: string[] };
+  const extra = britishForms(b.visiblePrefix, b.missingLetters).filter((x) => !(b.alsoAccept ?? []).includes(x));
+  return extra.length ? ({ ...t, alsoAccept: [...(b.alsoAccept ?? []), ...extra] } as T) : t;
+};
+
 export function build(pack: Pack, liveWords: ReadonlySet<string>): Built {
   const rows: Row[] = [];
   const models: ModelItem[] = [];
@@ -161,13 +179,13 @@ export function build(pack: Pack, liveWords: ReadonlySet<string>): Built {
     const at = f.sentence.search(new RegExp(`\\b${f.answer}\\b`));
     if (at < 0) throw new Error(`${f.id}: the answer is not in the sentence`);
     const display = `${f.sentence.slice(0, at)}${half(f.answer).visiblePrefix}___${f.sentence.slice(at + f.answer.length)}`;
-    add({ id: rid("fib", num(f.id)), taskType: "FILL_IN_THE_BLANKS", title: `Sentence ${num(f.id)}, ${f.difficulty}`, difficulty: LEVEL[f.difficulty], topicTag: "general", payload: { passage: clozeTokens(display, [f.answer]).map((t) => (t.kind === "blank" && ALSO_RIGHT[f.id] ? { ...t, alsoAccept: ALSO_RIGHT[f.id] } : t)) } });
+    add({ id: rid("fib", num(f.id)), taskType: "FILL_IN_THE_BLANKS", title: `Sentence ${num(f.id)}, ${f.difficulty}`, difficulty: LEVEL[f.difficulty], topicTag: "general", payload: { passage: clozeTokens(display, [f.answer]).map((t) => (t.kind === "blank" && ALSO_RIGHT[f.id] ? { ...t, alsoAccept: ALSO_RIGHT[f.id] } : t)).map(withBritish) } });
   }
 
   for (const r of pack.read_and_complete) {
     const passage = clozeTokens(r.display_text, r.gaps.map((g) => g.answer));
     if (tokensToText(passage) !== r.full_text) throw new Error(`${r.id}: the gaps do not rebuild the text`);
-    add({ id: rid("rac", num(r.id)), taskType: "READ_AND_COMPLETE", title: r.title, difficulty: LEVEL[r.difficulty], topicTag: "general", payload: { passage } });
+    add({ id: rid("rac", num(r.id)), taskType: "READ_AND_COMPLETE", title: r.title, difficulty: LEVEL[r.difficulty], topicTag: "general", payload: { passage: passage.map(withBritish) } });
   }
 
   for (const r of pack.interactive_reading) {

@@ -10681,7 +10681,7 @@
     ],
     "answer_key": "A",
     "answer": "The Hidden Skill of the Octopus",
-    "reason": "Only the first title covers the whole passage: how octopus camouflage works and why it matters."
+    "reason": "Only “The Hidden Skill of the Octopus” covers the whole passage: how octopus camouflage works and why it matters."
    }
   },
   {
@@ -10933,7 +10933,7 @@
     ],
     "answer_key": "B",
     "answer": "Procrastination as an Emotional Shortcut",
-    "reason": "The first title captures the central argument; the others contradict it or are too narrow."
+    "reason": "“Procrastination as an Emotional Shortcut” captures the central argument; the others contradict it or are too narrow."
    }
   },
   {
@@ -11185,7 +11185,7 @@
     ],
     "answer_key": "C",
     "answer": "From Wooden Frame to Modern Bicycle",
-    "reason": "The first title covers the full development described; the others are off-topic or contradict the text."
+    "reason": "“From Wooden Frame to Modern Bicycle” covers the full development described; the others are off-topic or contradict the text."
    }
   },
   {
@@ -11896,7 +11896,7 @@
     ],
     "answer_key": "D",
     "answer": "Because placebos can produce real changes, any new medicine must be shown to work better than a placebo, not merely better than nothing.",
-    "reason": "The gap links the placebo effect to the trial design described next; only the first option explains why comparison with a placebo is needed, while the others contradict the definition."
+    "reason": "The gap links the placebo effect to the trial design described next; only the option saying that a new medicine must work better than a placebo explains why comparison with a placebo is needed, while the others contradict the definition."
    },
    "highlight_the_answer": [
     {
@@ -14025,7 +14025,7 @@
    },
    "highlight_the_answer": [
     {
-     "question": "Name one sign of not drinking enough water.",
+     "question": "What pain can come from not drinking enough water?",
      "answer_span": "headaches",
      "start_char": 349
     },
@@ -14074,7 +14074,7 @@
       "options": [
        "clean",
        "clear",
-       "calm",
+       "cheap",
        "close"
       ],
       "answer_key": "B",
@@ -15312,7 +15312,7 @@
    },
    "highlight_the_answer": [
     {
-     "question": "Name one place where Ostrom studied a successful irrigation system.",
+     "question": "Name the Asian country where Ostrom studied a successful irrigation system.",
      "answer_span": "Nepal",
      "start_char": 617
     },
@@ -17389,7 +17389,7 @@
    ],
    "summarize_the_conversation": {
     "time_limit_s": 75,
-    "model_summary": "A student needed a book for an essay due in a week, but the library copy was checked out for ten more days. The librarian offered to request a free copy from another university, which takes three to four days, and pointed out that an electronic version is available. The student will read the e-book online with his student number and also request a printed copy.",
+    "model_summary": "A student needed a book for an essay due in a week, but the library copy was checked out for ten more days. The librarian offered to request a free copy from another university, which takes three to four days, and pointed out that an electronic version is available. The student will read the e-book online with a student number and also request a printed copy.",
     "model_word_count": 66
    },
    "est_audio_seconds": 68
@@ -17505,7 +17505,7 @@
    ],
    "summarize_the_conversation": {
     "time_limit_s": 75,
-    "model_summary": "A new member joined the photography club and met Hannah, the president. He has mostly used his phone but has just bought a camera. Beginner workshops take place every Monday at seven in room 12 of the arts building. He signed up for next month's coast trip, which costs about forty dollars including transport, and he plans to take photos there for the December exhibition, where members may submit two photos.",
+    "model_summary": "A new member joined the photography club and met Hannah, the president. The new member has mostly used a phone but has just bought a camera. Beginner workshops take place every Monday at seven in room 12 of the arts building. They signed up for next month's coast trip, which costs about forty dollars including transport, and they plan to take photos there for the December exhibition, where members may submit two photos.",
     "model_word_count": 71
    },
    "est_audio_seconds": 64
