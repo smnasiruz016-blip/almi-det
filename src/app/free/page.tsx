@@ -10,6 +10,7 @@ import { SKILL_SUBSCORE, SUBSCORE_LABEL } from "@/lib/det/types";
 import { SKILL_STYLE } from "@/lib/det/skill-style";
 import { liveCounts } from "@/lib/det/live-counts";
 import { Icon, SkillIcon } from "@/lively/icons";
+import { BySignIn } from "@/components/BySignIn";
 
 export const revalidate = 3600;
 
@@ -58,10 +59,20 @@ export default async function FreePracticePage() {
         <div className="mt-10 rounded-[1.5rem] p-6" style={{ background: "var(--lv-soft)" }}>
           <h2 className="lv-h3 lv-ink">Writing and speaking</h2>
           <p className="lv-muted mt-2 max-w-2xl text-base">
-            Those tasks are rated by AI, so they need an account. Try free for 48 hours, no card: 1 Writing and 1 Speaking task with AI scoring.
-            An account also keeps your results and gives you longer sets that adjust to your level.
+            <BySignIn
+              signedOut={
+                <>
+                  Those tasks are rated by AI, so they need an account. Try free for 48 hours, no card: 1 Writing and 1 Speaking task with AI scoring.
+                  An account also keeps your results and gives you longer sets that adjust to your level.
+                </>
+              }
+              signedIn="Those tasks are rated by AI. Open them from your practice page, where your results are kept and the sets adjust to your level."
+            />
           </p>
-          <Link href="/signup" className="lv-btn lv-btn-primary mt-4">Create a free account <Icon.Arrow size={20} /></Link>
+          <BySignIn
+            signedOut={<Link href="/signup" className="lv-btn lv-btn-primary mt-4">Create a free account <Icon.Arrow size={20} /></Link>}
+            signedIn={<Link href="/practice" className="lv-btn lv-btn-primary mt-4">Go to your practice <Icon.Arrow size={20} /></Link>}
+          />
         </div>
         <p className="mt-6 text-xs text-almi-text-muted">
           Original to AlmiDET, never copied from Duolingo. Without an account nothing is saved on our side; a cookie in your browser keeps the item you have open.

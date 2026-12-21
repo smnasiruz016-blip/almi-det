@@ -34,6 +34,8 @@ const FAULTS: Record<string, { code: string; apply: (x: Inputs) => void }> = {
   "reading-key-wrong": { code: "KEY", apply: (x) => { const q = row(x, "ir").payload.idea; q.correctId = q.options.find((o: Any) => o.id !== q.correctId).id; } },
   "reply-key-wrong": { code: "KEY", apply: (x) => { const t = row(x, "il").payload.turns[0]; t.correct = (t.correct + 1) % t.options.length; } },
   "no-explanation": { code: "EXPLAIN", apply: (x) => { delete row(x, "il").payload.turns[0].reason; } },
+  "british-refused": { code: "KEY", apply: (x) => { const b = x.built.rows.find((r) => r.id === "rr476-rac-07")!.payload as Any; b.passage.find((c: Any) => c.kind === "blank" && c.alsoAccept?.includes("nise")).alsoAccept = []; } },
+  "why-by-position": { code: "EXPLAIN", apply: (x) => { row(x, "ir").payload.reasons.title = "The first title covers the whole passage."; } },
   "answer-time-wrong": { code: "SHAPE", apply: (x) => { row(x, "is").payload.maxSeconds = 45; } },
   "no-follow-up-choice": { code: "SHAPE", apply: (x) => { const t = row(x, "is").payload.topics[0]; t.pool = t.pool.slice(0, 2); } },
   "no-model": { code: "MODEL", apply: (x) => { x.shipped.items = x.shipped.items.filter((i) => i.liveItemId !== row(x, "ws").id); } },

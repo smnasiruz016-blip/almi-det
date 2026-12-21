@@ -12,7 +12,7 @@ import { interactiveWritingPayloadSchema } from "../det/tasks/interactive-writin
 import { writingSamplePayloadSchema } from "../det/tasks/writing-sample";
 import { DET_TASKS } from "../det/registry";
 import { judgeClip } from "../rr419/listen-check";
-import { AUDIO_ROOT, NEAR_LIVE, READ_THEN_WRITE, RETIRED_WRITING_LABEL, tokensToText, voiceNow, VOICES_USED, type Built, type Pack } from "./build";
+import { AUDIO_ROOT, britishForms, NEAR_LIVE, READ_THEN_WRITE, RETIRED_WRITING_LABEL, tokensToText, voiceNow, VOICES_USED, type Built, type Pack } from "./build";
 import type { ModelData } from "../factory/import";
 
 export type Finding = { code: string; text: string };
@@ -89,6 +89,9 @@ export function rr476Problems(x: Inputs): Finding[] {
       const blanks = p.data.passage.filter((c) => c.kind === "blank");
       if (tokensToText(p.data.passage as never) !== texts.get(r.id)) bad("KEY", `${r.id}: the key does not give back the text`);
       if (!blanks.length || blanks.some((b) => b.kind === "blank" && (!b.visiblePrefix || !b.missingLetters))) bad("KEY", `${r.id}: a gap shows everything or nothing`);
+      // RR-495: a British spelling of the same length is right too ("recognise")
+      for (const b of blanks) if (b.kind === "blank") for (const f of britishForms(b.visiblePrefix, b.missingLetters))
+        if (!(b.alsoAccept ?? []).includes(f)) bad("KEY", `${r.id} ${b.id}: "${b.visiblePrefix}${f}" is right but not accepted`);
     }
 
   // Interactive Reading: the official six questions, and the key earns every point
@@ -103,6 +106,12 @@ export function rr476Problems(x: Inputs): Finding[] {
     const run = { kind: "ir", startedAt: 1, cts: Object.fromEntries(d.blanks.map((b) => [b.id, b.correctId])), ctp: d.passageQuestion.correctId, hl: d.highlights.map((h) => ({ start: h.start, end: h.end })), idea: d.idea.correctId, title: d.titleQuestion.correctId };
     const s = scoreIRv2(r.payload, { run });
     if (s.fraction !== 1) bad("KEY", `${r.id}: the right answers earn ${s.pointsEarned} of ${s.pointsMax}`);
+    // RR-495: the build reorders the options, so a "Why" line that points at an option by its place ("the first title") is wrong
+    // for the learner whenever the key is elsewhere. Name the option by its words instead.
+    for (const [k, v] of Object.entries(d.reasons ?? {})) {
+      if (typeof v === "string" && /\b(first|second|third|fourth|last) (title|option|choice|answer|sentence)\b|\boption [a-d1-4]\b/i.test(v))
+        bad("EXPLAIN", `${r.id}: the "Why" for ${k} names an option by its place, but the options are reordered`);
+    }
   }
 
   // Interactive Listening: 3-4 sentences, 5-6 replies, the summary's points; only the speaker the learner hears has a voice

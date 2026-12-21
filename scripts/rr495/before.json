@@ -1,0 +1,1890 @@
+{
+ "rr476-ir-02": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "Octopuses are famous for their ability to change color in a fraction of a second. Their skin contains thousands of tiny cells called chromatophores, each holding a small sac of pigment. Muscles around each cell can stretch the sac, making the color spread across a wider area. By controlling these cells, an octopus can produce stripes, spots or a uniform shade that matches the background. Many species can also change the texture of their skin, raising small bumps to resemble rock or coral. Remarkably, they appear to match colors closely even though their vision works differently from ours. Scientists find this especially puzzling because octopuses are thought to have only one type of light receptor in their eyes, which would normally make them color-blind. Some researchers have suggested that the skin itself may be able to sense light, although this idea is still being investigated. What is clear is that camouflage helps octopuses both to hide from predators and to approach their prey without being detected.",
+  "firstHalf": "Octopuses are famous for their ability to change color in a fraction of a second. Their skin {1} thousands of tiny cells called chromatophores, each holding a small sac of pigment. Muscles around each cell can {2} the sac, making the color spread across a wider area. By controlling these cells, an octopus can produce stripes, spots or a {3} shade that matches the background. Many species can also change the {4} of their skin, raising small bumps to resemble rock or coral.",
+  "secondHalf": "Scientists find this especially puzzling because octopuses are thought to have only one type of light receptor in their eyes, which would normally make them color-blind. Some researchers have suggested that the skin itself may be able to sense light, although this idea is still being investigated. What is clear is that camouflage helps octopuses both to hide from predators and to approach their prey without being detected.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "contains"
+     },
+     {
+      "id": "o2",
+      "text": "removes"
+     },
+     {
+      "id": "o3",
+      "text": "prevents"
+     },
+     {
+      "id": "o4",
+      "text": "forgets"
+     }
+    ],
+    "correctId": "o1"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "mend"
+     },
+     {
+      "id": "o2",
+      "text": "stretch"
+     },
+     {
+      "id": "o3",
+      "text": "close"
+     },
+     {
+      "id": "o4",
+      "text": "cook"
+     }
+    ],
+    "correctId": "o2"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "uniform"
+     },
+     {
+      "id": "o2",
+      "text": "frozen"
+     },
+     {
+      "id": "o3",
+      "text": "noisy"
+     },
+     {
+      "id": "o4",
+      "text": "careless"
+     }
+    ],
+    "correctId": "o1"
+   },
+   {
+    "id": "c4",
+    "options": [
+     {
+      "id": "o1",
+      "text": "language"
+     },
+     {
+      "id": "o2",
+      "text": "volume"
+     },
+     {
+      "id": "o3",
+      "text": "texture"
+     },
+     {
+      "id": "o4",
+      "text": "price"
+     }
+    ],
+    "correctId": "o3"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Remarkably, they appear to choose colors at random, which often makes them easier for predators to see."
+    },
+    {
+     "id": "o2",
+     "text": "Remarkably, they appear to match colors closely even though their vision works differently from ours."
+    },
+    {
+     "id": "o3",
+     "text": "Remarkably, they cannot change texture at all, which is why they usually avoid rocks and coral."
+    },
+    {
+     "id": "o4",
+     "text": "Remarkably, they can do this only at night, when their eyes are able to see a full range of colors."
+    }
+   ],
+   "correctId": "o2"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "What are the color-changing cells called?",
+    "answer": "chromatophores",
+    "start": 133,
+    "end": 147
+   },
+   {
+    "id": "h2",
+    "question": "What two purposes does camouflage serve?",
+    "answer": "to hide from predators and to approach their prey",
+    "start": 949,
+    "end": 998
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Octopuses change color mainly to communicate with other octopuses during the breeding season."
+    },
+    {
+     "id": "o2",
+     "text": "Octopuses have the most advanced color vision of any sea animal, which explains how they match their surroundings so well."
+    },
+    {
+     "id": "o3",
+     "text": "Octopuses use specialized skin cells to blend into their surroundings in ways scientists do not fully understand."
+    },
+    {
+     "id": "o4",
+     "text": "Scientists have now proved that octopus skin senses light, and this discovery fully explains how their camouflage works."
+    }
+   ],
+   "correctId": "o3"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "The Hidden Skill of the Octopus"
+    },
+    {
+     "id": "o2",
+     "text": "Why Fish Are Color-Blind"
+    },
+    {
+     "id": "o3",
+     "text": "Hunting in the Deep Ocean"
+    },
+    {
+     "id": "o4",
+     "text": "Life Among the Coral Reefs"
+    }
+   ],
+   "correctId": "o1"
+  },
+  "reasons": {
+   "passage": "The next sentence says scientists find 'this' puzzling because octopuses may be color-blind, so the gap must describe accurate color matching despite their vision; the others contradict the passage.",
+   "idea": "The passage explains the mechanism of camouflage and notes the unsolved puzzle about color vision.",
+   "title": "Only the first title covers the whole passage: how octopus camouflage works and why it matters."
+  }
+ },
+ "rr476-ir-04": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "Procrastination, the habit of delaying tasks despite knowing that delay may cause harm, is often dismissed as simple laziness. Psychologists increasingly argue, however, that it is better understood as a problem of emotion regulation. When a task feels boring, difficult or threatening, putting it off provides immediate relief from those unpleasant feelings. The cost, of course, is paid later, when the deadline approaches and stress intensifies. In this sense, procrastination trades a long-term cost for a short-term improvement in mood. Research also suggests that people tend to think of their future selves almost as strangers, which makes it easier to burden them with work that the present self would rather avoid. Practical strategies therefore focus less on willpower and more on reducing the emotional barrier to starting. Breaking a project into very small steps, for example, makes the first action feel manageable. Forgiving oneself for past delays may also help, since guilt can make the task seem even more unpleasant and trigger further avoidance.",
+  "firstHalf": "Procrastination, the habit of delaying tasks despite knowing that delay may cause harm, is often {1} as simple laziness. Psychologists increasingly argue, however, that it is better understood as a problem of {2} regulation. When a task feels boring, difficult or threatening, putting it off provides immediate {3} from those unpleasant feelings. The cost, of course, is paid later, when the deadline approaches and stress {4}.",
+  "secondHalf": "Research also suggests that people tend to think of their future selves almost as strangers, which makes it easier to burden them with work that the present self would rather avoid. Practical strategies therefore focus less on willpower and more on reducing the emotional barrier to starting. Breaking a project into very small steps, for example, makes the first action feel manageable. Forgiving oneself for past delays may also help, since guilt can make the task seem even more unpleasant and trigger further avoidance.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "predicted"
+     },
+     {
+      "id": "o2",
+      "text": "dismissed"
+     },
+     {
+      "id": "o3",
+      "text": "praised"
+     },
+     {
+      "id": "o4",
+      "text": "purchased"
+     }
+    ],
+    "correctId": "o2"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "nutrition"
+     },
+     {
+      "id": "o2",
+      "text": "weather"
+     },
+     {
+      "id": "o3",
+      "text": "geography"
+     },
+     {
+      "id": "o4",
+      "text": "emotion"
+     }
+    ],
+    "correctId": "o4"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "distance"
+     },
+     {
+      "id": "o2",
+      "text": "relief"
+     },
+     {
+      "id": "o3",
+      "text": "noise"
+     },
+     {
+      "id": "o4",
+      "text": "damage"
+     }
+    ],
+    "correctId": "o2"
+   },
+   {
+    "id": "c4",
+    "options": [
+     {
+      "id": "o1",
+      "text": "intensifies"
+     },
+     {
+      "id": "o2",
+      "text": "retires"
+     },
+     {
+      "id": "o3",
+      "text": "apologizes"
+     },
+     {
+      "id": "o4",
+      "text": "evaporates"
+     }
+    ],
+    "correctId": "o1"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "In this sense, deadlines are the main cause of procrastination and should be removed from courses."
+    },
+    {
+     "id": "o2",
+     "text": "In this sense, procrastination always reduces stress, because the unpleasant task is eventually forgotten."
+    },
+    {
+     "id": "o3",
+     "text": "In this sense, procrastination is simply a sign that a person lacks intelligence or ambition."
+    },
+    {
+     "id": "o4",
+     "text": "In this sense, procrastination trades a long-term cost for a short-term improvement in mood."
+    }
+   ],
+   "correctId": "o4"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "How do people tend to think of their future selves?",
+    "answer": "almost as strangers",
+    "start": 614,
+    "end": 633
+   },
+   {
+    "id": "h2",
+    "question": "What strategy makes the first action feel manageable?",
+    "answer": "Breaking a project into very small steps",
+    "start": 835,
+    "end": 875
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Procrastination is caused mainly by laziness, so the best way to reduce it is to develop greater willpower and self-control."
+    },
+    {
+     "id": "o2",
+     "text": "Guilt about past delays is the most effective motivation for finishing difficult tasks."
+    },
+    {
+     "id": "o3",
+     "text": "People procrastinate because they think far too carefully about how their future selves will feel about the work they leave."
+    },
+    {
+     "id": "o4",
+     "text": "Procrastination is largely a way of avoiding unpleasant feelings, and it can be reduced by making tasks easier to begin."
+    }
+   ],
+   "correctId": "o4"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "A Short History of Human Laziness"
+    },
+    {
+     "id": "o2",
+     "text": "Procrastination as an Emotional Shortcut"
+    },
+    {
+     "id": "o3",
+     "text": "The Benefits of Working Late"
+    },
+    {
+     "id": "o4",
+     "text": "Why Deadlines Do Not Really Matter"
+    }
+   ],
+   "correctId": "o2"
+  },
+  "reasons": {
+   "passage": "The gap summarizes the preceding logic (relief now, cost later); the distractors contradict the passage or introduce claims it never makes.",
+   "idea": "The passage reframes procrastination as emotion regulation and proposes strategies that lower the barrier to starting.",
+   "title": "The first title captures the central argument; the others contradict it or are too narrow."
+  }
+ },
+ "rr476-ir-06": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "The bicycle looks so simple today that it is easy to forget how long it took to develop. One of the earliest designs, built in Germany in 1817, had no pedals at all. Riders sat on a wooden frame and pushed themselves along with their feet. Pedals attached directly to the front wheel came several decades later, and some makers enlarged that wheel dramatically so that each turn of the pedals covered more ground. These high-wheeled machines were fast but dangerous, since a sudden stop could throw the rider over the handlebars. In the 1880s, the so-called safety bicycle introduced two wheels of similar size and a chain that drove the rear wheel. Air-filled rubber tires, which made riding far more comfortable, followed soon afterward. Together, these improvements produced a machine recognizably similar to modern bicycles. Cheap, efficient and requiring no fuel, the bicycle gave ordinary people a new kind of independence, and it remains one of the most widely used forms of transport in the world.",
+  "firstHalf": "The bicycle looks so simple today that it is easy to forget how long it took to {1}. One of the earliest designs, built in Germany in 1817, had no pedals at all. Riders sat on a wooden frame and {2} themselves along with their feet. Pedals attached directly to the front wheel came several decades later, and some makers {3} that wheel dramatically so that each turn of the pedals covered more ground. These high-wheeled machines were fast but {4}, since a sudden stop could throw the rider over the handlebars.",
+  "secondHalf": "Air-filled rubber tires, which made riding far more comfortable, followed soon afterward. Together, these improvements produced a machine recognizably similar to modern bicycles. Cheap, efficient and requiring no fuel, the bicycle gave ordinary people a new kind of independence, and it remains one of the most widely used forms of transport in the world.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "decorate"
+     },
+     {
+      "id": "o2",
+      "text": "swallow"
+     },
+     {
+      "id": "o3",
+      "text": "forget"
+     },
+     {
+      "id": "o4",
+      "text": "develop"
+     }
+    ],
+    "correctId": "o4"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "pushed"
+     },
+     {
+      "id": "o2",
+      "text": "carried"
+     },
+     {
+      "id": "o3",
+      "text": "folded"
+     },
+     {
+      "id": "o4",
+      "text": "painted"
+     }
+    ],
+    "correctId": "o1"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "emptied"
+     },
+     {
+      "id": "o2",
+      "text": "ignored"
+     },
+     {
+      "id": "o3",
+      "text": "enlarged"
+     },
+     {
+      "id": "o4",
+      "text": "reversed"
+     }
+    ],
+    "correctId": "o3"
+   },
+   {
+    "id": "c4",
+    "options": [
+     {
+      "id": "o1",
+      "text": "patient"
+     },
+     {
+      "id": "o2",
+      "text": "silent"
+     },
+     {
+      "id": "o3",
+      "text": "delicious"
+     },
+     {
+      "id": "o4",
+      "text": "dangerous"
+     }
+    ],
+    "correctId": "o4"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "In the 1880s, designers made the front wheel even larger, which allowed riders to reach much higher speeds."
+    },
+    {
+     "id": "o2",
+     "text": "In the 1880s, most cities banned bicycles because of these accidents, and few new designs appeared."
+    },
+    {
+     "id": "o3",
+     "text": "In the 1880s, the so-called safety bicycle introduced two wheels of similar size and a chain that drove the rear wheel."
+    },
+    {
+     "id": "o4",
+     "text": "In the 1880s, riders returned to the earlier wooden design without pedals, which they found much safer."
+    }
+   ],
+   "correctId": "o3"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "In which year was one of the earliest designs built?",
+    "answer": "1817",
+    "start": 138,
+    "end": 142
+   },
+   {
+    "id": "h2",
+    "question": "Why were high-wheeled machines dangerous?",
+    "answer": "a sudden stop could throw the rider over the handlebars",
+    "start": 473,
+    "end": 528
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "The bicycle developed through a series of design improvements into a practical and popular machine."
+    },
+    {
+     "id": "o2",
+     "text": "High-wheeled bicycles were the fastest and most practical design ever produced, and modern bicycles are less efficient."
+    },
+    {
+     "id": "o3",
+     "text": "Air-filled tires were the single invention that made bicycles safe to ride."
+    },
+    {
+     "id": "o4",
+     "text": "Bicycles became popular mainly because they were first developed in Germany."
+    }
+   ],
+   "correctId": "o1"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Why Pedals Were Always a Mistake"
+    },
+    {
+     "id": "o2",
+     "text": "Famous Bicycle Races of Europe"
+    },
+    {
+     "id": "o3",
+     "text": "From Wooden Frame to Modern Bicycle"
+    },
+    {
+     "id": "o4",
+     "text": "Driving Safely in the City"
+    }
+   ],
+   "correctId": "o3"
+  },
+  "reasons": {
+   "passage": "The gap must describe the design step that solved the danger and led to 'these improvements'; the documented step is the safety bicycle, while the others contradict the passage's progression.",
+   "idea": "The passage traces the stages of bicycle design and its lasting importance.",
+   "title": "The first title covers the full development described; the others are off-topic or contradict the text."
+  }
+ },
+ "rr476-ir-12": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "In medical research, a placebo is a treatment that contains no active ingredient, such as a sugar pill or a saline injection. Surprisingly, patients who receive placebos often report genuine improvements in their symptoms, particularly for conditions such as pain, nausea and fatigue. This phenomenon, known as the placebo effect, is thought to arise partly from patients' expectations: believing that a treatment will help can alter how the brain processes signals from the body. The ritual of care itself may also contribute, since being examined and reassured by a professional can reduce anxiety. Because placebos can produce real changes, any new medicine must be shown to work better than a placebo, not merely better than nothing. For this reason, new drugs are usually tested in trials where neither the patients nor the researchers know who has received the real medicine, a design intended to isolate the drug's true effect. Interestingly, some studies have found that placebos can help even when patients are told openly that the pill is inactive. Researchers are still debating why this should be the case and whether such findings could be used ethically in everyday medical practice.",
+  "firstHalf": "In medical research, a placebo is a treatment that contains no active ingredient, such as a sugar pill or a saline injection. Surprisingly, patients who receive placebos often report genuine {1} in their symptoms, particularly for conditions such as pain, nausea and fatigue. This phenomenon, known as the placebo effect, is thought to arise partly from patients' {2}: believing that a treatment will help can alter how the brain processes signals from the body. The ritual of care itself may also {3}, since being examined and reassured by a professional can reduce anxiety.",
+  "secondHalf": "For this reason, new drugs are usually tested in trials where neither the patients nor the researchers know who has received the real medicine, a design intended to isolate the drug's true effect. Interestingly, some studies have found that placebos can help even when patients are told openly that the pill is inactive. Researchers are still debating why this should be the case and whether such findings could be used ethically in everyday medical practice.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "instruments"
+     },
+     {
+      "id": "o2",
+      "text": "interruptions"
+     },
+     {
+      "id": "o3",
+      "text": "improvements"
+     },
+     {
+      "id": "o4",
+      "text": "invitations"
+     }
+    ],
+    "correctId": "o3"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "explosions"
+     },
+     {
+      "id": "o2",
+      "text": "exhibitions"
+     },
+     {
+      "id": "o3",
+      "text": "extensions"
+     },
+     {
+      "id": "o4",
+      "text": "expectations"
+     }
+    ],
+    "correctId": "o4"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "contain"
+     },
+     {
+      "id": "o2",
+      "text": "conceal"
+     },
+     {
+      "id": "o3",
+      "text": "contribute"
+     },
+     {
+      "id": "o4",
+      "text": "contradict"
+     }
+    ],
+    "correctId": "o3"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Because placebos never really affect symptoms, scientists have stopped using them in most medical research."
+    },
+    {
+     "id": "o2",
+     "text": "Because patients dislike being given sugar pills, doctors have agreed never to mention placebos in trials."
+    },
+    {
+     "id": "o3",
+     "text": "Because placebos actually contain small amounts of active ingredients, doctors now prescribe them for many serious diseases, especially pain."
+    },
+    {
+     "id": "o4",
+     "text": "Because placebos can produce real changes, any new medicine must be shown to work better than a placebo, not merely better than nothing."
+    }
+   ],
+   "correctId": "o4"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "Give an example of a placebo.",
+    "answer": "a sugar pill",
+    "start": 90,
+    "end": 102
+   },
+   {
+    "id": "h2",
+    "question": "For which conditions is the placebo effect particularly noticeable?",
+    "answer": "pain, nausea and fatigue",
+    "start": 259,
+    "end": 283
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Placebos can produce real effects, which shapes how medicines are tested and raises ongoing questions."
+    },
+    {
+     "id": "o2",
+     "text": "Patients should always be told when they are given a placebo, or it will not work."
+    },
+    {
+     "id": "o3",
+     "text": "The placebo effect has now been fully explained by researchers as a simple result of patients' anxiety about treatment."
+    },
+    {
+     "id": "o4",
+     "text": "Placebos work as well as real medicines and could replace them for most conditions."
+    }
+   ],
+   "correctId": "o1"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Why Nurses Avoid Patients"
+    },
+    {
+     "id": "o2",
+     "text": "A Guide to Sugar-Free Diets"
+    },
+    {
+     "id": "o3",
+     "text": "The Dangers of Saline Injections"
+    },
+    {
+     "id": "o4",
+     "text": "The Power of Expectation"
+    }
+   ],
+   "correctId": "o4"
+  },
+  "reasons": {
+   "passage": "The gap links the placebo effect to the trial design described next; only the first option explains why comparison with a placebo is needed, while the others contradict the definition.",
+   "idea": "The passage defines the effect, explains its causes and its role in trials, and notes open questions.",
+   "title": "Expectation is the central mechanism the passage describes."
+  }
+ },
+ "rr476-ir-30": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "Water makes up more than half of the human body, and we need it for almost everything our bodies do. It helps to control body temperature, carries nutrients to our cells and removes waste. We lose water all the time when we breathe, sweat and go to the bathroom, so we need to replace it every day. If we do not drink enough, we may feel tired, get headaches or find it hard to concentrate. The amount people need varies with their size, activity and the weather. Food also provides some water, especially fruit and vegetables such as watermelon, oranges and cucumber. On hot days or during exercise, people need to drink more than usual. A simple way to check is the color of your urine: pale yellow usually means you are drinking enough.",
+  "firstHalf": "Water makes up more than half of the human body, and we need it for almost everything our bodies {1}. It helps to control body temperature, carries nutrients to our cells and removes waste. We {2} water all the time when we breathe, sweat and go to the bathroom, so we need to replace it every day. If we do not drink enough, we may feel tired, get headaches or find it hard to {3}.",
+  "secondHalf": "Food also provides some water, especially fruit and vegetables such as watermelon, oranges and cucumber. On hot days or during exercise, people need to drink more than usual. A simple way to check is the color of your urine: pale yellow usually means you are drinking enough.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "say"
+     },
+     {
+      "id": "o2",
+      "text": "do"
+     },
+     {
+      "id": "o3",
+      "text": "buy"
+     },
+     {
+      "id": "o4",
+      "text": "go"
+     }
+    ],
+    "correctId": "o2"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "lift"
+     },
+     {
+      "id": "o2",
+      "text": "lend"
+     },
+     {
+      "id": "o3",
+      "text": "lose"
+     },
+     {
+      "id": "o4",
+      "text": "lock"
+     }
+    ],
+    "correctId": "o3"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "concentrate"
+     },
+     {
+      "id": "o2",
+      "text": "complain"
+     },
+     {
+      "id": "o3",
+      "text": "compare"
+     },
+     {
+      "id": "o4",
+      "text": "celebrate"
+     }
+    ],
+    "correctId": "o1"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "This is why doctors advise people to drink water only when they exercise."
+    },
+    {
+     "id": "o2",
+     "text": "Most adults should drink at least ten liters of water a day, whatever the weather."
+    },
+    {
+     "id": "o3",
+     "text": "Drinking water is harmful for young children, who should drink only milk."
+    },
+    {
+     "id": "o4",
+     "text": "The amount people need varies with their size, activity and the weather."
+    }
+   ],
+   "correctId": "o4"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "Name one sign of not drinking enough water.",
+    "answer": "headaches",
+    "start": 349,
+    "end": 358
+   },
+   {
+    "id": "h2",
+    "question": "What does pale yellow urine usually mean?",
+    "answer": "you are drinking enough",
+    "start": 715,
+    "end": 738
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Fruit and vegetables provide all the water that the body needs, so drinking is rarely necessary."
+    },
+    {
+     "id": "o2",
+     "text": "Water has little effect on concentration or how we feel."
+    },
+    {
+     "id": "o3",
+     "text": "People need to drink water only during hot weather or when they are exercising hard."
+    },
+    {
+     "id": "o4",
+     "text": "The body needs a regular supply of water, and our needs change with circumstances."
+    }
+   ],
+   "correctId": "o4"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "How to Exercise Safely"
+    },
+    {
+     "id": "o2",
+     "text": "The Color of Health"
+    },
+    {
+     "id": "o3",
+     "text": "Why Your Body Needs Water"
+    },
+    {
+     "id": "o4",
+     "text": "The Best Summer Fruits"
+    }
+   ],
+   "correctId": "o3"
+  },
+  "reasons": {
+   "passage": "The gap introduces how needs vary, which the following sentences develop; the others are false or harmful.",
+   "idea": "The passage explains why water matters and how much we need.",
+   "title": "It covers the main focus of the passage: the role of water in the body."
+  }
+ },
+ "rr476-ir-31": {
+  "version": 2,
+  "genre": "narrative",
+  "minutes": 7,
+  "fullText": "Lucia had worked at the mountain observatory for three years, but she had never seen a night as clear as this one. The wind had dropped, the air was dry and the stars seemed close enough to touch. Her task was routine: to monitor a group of distant stars for tiny changes in brightness. At about two in the morning, she noticed something unusual on her screen: a faint point of light that had not appeared in the previous night's images. She checked the equipment twice, convinced it must be a reflection or a fault. The light remained exactly where it was, and it grew slightly brighter over the next hour. By dawn, she had sent her observations to an international center that confirms new discoveries. The reply arrived the following afternoon. She had spotted a supernova, a massive star exploding in a galaxy millions of light-years away. Lucia had dreamed of such a moment since childhood, yet what she remembered most was the deep silence of the mountain as she watched the light that had traveled so far to reach her.",
+  "firstHalf": "Lucia had worked at the mountain observatory for three years, but she had never seen a night as {1} as this one. The wind had dropped, the air was dry and the stars seemed close enough to touch. Her task was routine: to {2} a group of distant stars for tiny changes in brightness. At about two in the morning, she noticed something {3} on her screen: a faint point of light that had not appeared in the previous night's images. She checked the equipment twice, convinced it must be a reflection or a fault.",
+  "secondHalf": "By dawn, she had sent her observations to an international center that confirms new discoveries. The reply arrived the following afternoon. She had spotted a supernova, a massive star exploding in a galaxy millions of light-years away. Lucia had dreamed of such a moment since childhood, yet what she remembered most was the deep silence of the mountain as she watched the light that had traveled so far to reach her.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "clean"
+     },
+     {
+      "id": "o2",
+      "text": "clear"
+     },
+     {
+      "id": "o3",
+      "text": "calm"
+     },
+     {
+      "id": "o4",
+      "text": "close"
+     }
+    ],
+    "correctId": "o2"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "mention"
+     },
+     {
+      "id": "o2",
+      "text": "motivate"
+     },
+     {
+      "id": "o3",
+      "text": "measure"
+     },
+     {
+      "id": "o4",
+      "text": "monitor"
+     }
+    ],
+    "correctId": "o4"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "unable"
+     },
+     {
+      "id": "o2",
+      "text": "unlikely"
+     },
+     {
+      "id": "o3",
+      "text": "unequal"
+     },
+     {
+      "id": "o4",
+      "text": "unusual"
+     }
+    ],
+    "correctId": "o4"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "The light disappeared after a few minutes, and she decided it had been a passing airplane."
+    },
+    {
+     "id": "o2",
+     "text": "The light vanished as soon as she restarted the equipment, so she reported a fault."
+    },
+    {
+     "id": "o3",
+     "text": "The light remained exactly where it was, and it grew slightly brighter over the next hour."
+    },
+    {
+     "id": "o4",
+     "text": "The light turned out to be caused by a colleague using a flashlight near the telescope."
+    }
+   ],
+   "correctId": "o3"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "How long had Lucia worked at the observatory?",
+    "answer": "three years",
+    "start": 49,
+    "end": 60
+   },
+   {
+    "id": "h2",
+    "question": "What had Lucia spotted?",
+    "answer": "a supernova",
+    "start": 764,
+    "end": 775
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "A careful astronomer makes an exciting discovery during a routine night of work."
+    },
+    {
+     "id": "o2",
+     "text": "Observatories are built on mountains so that astronomers can work in silence."
+    },
+    {
+     "id": "o3",
+     "text": "Astronomers often mistake airplanes for new stars on clear nights."
+    },
+    {
+     "id": "o4",
+     "text": "Supernovas can be seen every night by anyone with a good telescope."
+    }
+   ],
+   "correctId": "o1"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "A New Light in the Sky"
+    },
+    {
+     "id": "o2",
+     "text": "How Airplanes Fly at Night"
+    },
+    {
+     "id": "o3",
+     "text": "The Broken Telescope"
+    },
+    {
+     "id": "o4",
+     "text": "Life on a Mountain Farm"
+    }
+   ],
+   "correctId": "o1"
+  },
+  "reasons": {
+   "passage": "She later reports a confirmed discovery, so the light must have persisted rather than been explained away.",
+   "idea": "Routine monitoring and careful checking lead to the supernova discovery.",
+   "title": "The discovery of a new point of light is the heart of the story."
+  }
+ },
+ "rr476-ir-41": {
+  "version": 2,
+  "genre": "expository",
+  "minutes": 7,
+  "fullText": "For much of the twentieth century, economists assumed that resources held in common, such as fisheries, pastures and groundwater, were destined to be overused. The reasoning was simple: each individual gains the full benefit of taking a little more, while the cost of depletion is dispersed among everyone. The only remedies, it seemed, were private ownership or strict state control. The political economist Elinor Ostrom challenged this conclusion by studying communities that had managed shared resources successfully, sometimes for centuries, from alpine meadows in Switzerland to irrigation systems in Spain and Nepal. Comparing these cases, she identified a set of design principles that successful arrangements tended to share. These included clearly defined boundaries, rules adapted to local conditions, monitoring by people accountable to the users themselves and graduated sanctions for those who broke the rules. Her work, which earned her the Nobel Memorial Prize in Economic Sciences in 2009, did not claim that collective management always succeeds. Rather, it demonstrated that the choice between market and state was a false dichotomy, and that institutions designed by resource users could prove remarkably resilient.",
+  "firstHalf": "For much of the twentieth century, economists assumed that resources held in common, such as fisheries, pastures and groundwater, were {1} to be overused. The reasoning was simple: each individual gains the full benefit of taking a little more, while the cost of depletion is {2} among everyone. The only remedies, it seemed, were private ownership or strict state control. The political economist Elinor Ostrom {3} this conclusion by studying communities that had managed shared resources successfully, sometimes for centuries, from alpine meadows in Switzerland to irrigation systems in Spain and Nepal.",
+  "secondHalf": "These included clearly defined boundaries, rules adapted to local conditions, monitoring by people accountable to the users themselves and graduated sanctions for those who broke the rules. Her work, which earned her the Nobel Memorial Prize in Economic Sciences in 2009, did not claim that collective management always succeeds. Rather, it demonstrated that the choice between market and state was a false dichotomy, and that institutions designed by resource users could prove remarkably resilient.",
+  "blanks": [
+   {
+    "id": "c1",
+    "options": [
+     {
+      "id": "o1",
+      "text": "destitute"
+     },
+     {
+      "id": "o2",
+      "text": "designed"
+     },
+     {
+      "id": "o3",
+      "text": "deterred"
+     },
+     {
+      "id": "o4",
+      "text": "destined"
+     }
+    ],
+    "correctId": "o4"
+   },
+   {
+    "id": "c2",
+    "options": [
+     {
+      "id": "o1",
+      "text": "dismissed"
+     },
+     {
+      "id": "o2",
+      "text": "disposed"
+     },
+     {
+      "id": "o3",
+      "text": "dispersed"
+     },
+     {
+      "id": "o4",
+      "text": "dispatched"
+     }
+    ],
+    "correctId": "o3"
+   },
+   {
+    "id": "c3",
+    "options": [
+     {
+      "id": "o1",
+      "text": "channeled"
+     },
+     {
+      "id": "o2",
+      "text": "challenged"
+     },
+     {
+      "id": "o3",
+      "text": "charmed"
+     },
+     {
+      "id": "o4",
+      "text": "chartered"
+     }
+    ],
+    "correctId": "o2"
+   }
+  ],
+  "passageQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Comparing these cases, she argued that private ownership was the only arrangement that had ever worked."
+    },
+    {
+     "id": "o2",
+     "text": "Comparing these cases, she found that each depended entirely on rules imposed by a distant central government."
+    },
+    {
+     "id": "o3",
+     "text": "Comparing these cases, she identified a set of design principles that successful arrangements tended to share."
+    },
+    {
+     "id": "o4",
+     "text": "Comparing these cases, she concluded that every one of them had eventually collapsed through overuse."
+    }
+   ],
+   "correctId": "o3"
+  },
+  "highlights": [
+   {
+    "id": "h1",
+    "question": "Name one place where Ostrom studied a successful irrigation system.",
+    "answer": "Nepal",
+    "start": 617,
+    "end": 622
+   },
+   {
+    "id": "h2",
+    "question": "In which year did Ostrom receive the Nobel Memorial Prize?",
+    "answer": "2009",
+    "start": 1001,
+    "end": 1005
+   }
+  ],
+  "idea": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "Economists now agree that markets should play no part in managing fisheries, pastures and groundwater."
+    },
+    {
+     "id": "o2",
+     "text": "Shared resources can be governed sustainably by their users when well-designed local institutions are in place."
+    },
+    {
+     "id": "o3",
+     "text": "Shared resources are always overused, so they must be either privatized or tightly controlled by the state."
+    },
+    {
+     "id": "o4",
+     "text": "Collective management of resources succeeds in every case, regardless of how its rules are designed."
+    }
+   ],
+   "correctId": "o2"
+  },
+  "titleQuestion": {
+   "options": [
+    {
+     "id": "o1",
+     "text": "A History of Swiss Agriculture"
+    },
+    {
+     "id": "o2",
+     "text": "The Inevitable Collapse of the Commons"
+    },
+    {
+     "id": "o3",
+     "text": "Why Groundwater Is Running Out"
+    },
+    {
+     "id": "o4",
+     "text": "Beyond Market and State"
+    }
+   ],
+   "correctId": "o4"
+  },
+  "reasons": {
+   "passage": "The next sentence lists features that 'these' arrangements shared, so the gap must introduce common design principles; the others contradict the successful cases she studied.",
+   "idea": "The passage presents Ostrom's evidence that user-designed institutions can work, while noting she did not claim universal success.",
+   "title": "The passage's central point is that the market-versus-state choice is a false dichotomy."
+  }
+ },
+ "rr476-il-14": {
+  "kind": "service",
+  "takerVoiced": false,
+  "scenario": {
+   "register": "polite",
+   "setting": "The university library",
+   "speakerName": "Mr. O'Brien",
+   "youAre": "a student writing an essay"
+  },
+  "complete": {
+   "seg": "scenario",
+   "script": "You need a book for your essay, but the library catalog shows that it is checked out. You ask a librarian whether you can reserve it or find another copy.",
+   "sentences": [
+    {
+     "before": "You cannot take the book today because it is ",
+     "after": ".",
+     "accept": [
+      "checked out",
+      "already checked out",
+      "borrowed",
+      "already borrowed",
+      "on loan",
+      "out",
+      "with another reader"
+     ]
+    },
+    {
+     "before": "You need the book to write ",
+     "after": ".",
+     "accept": [
+      "an essay",
+      "your essay",
+      "my essay",
+      "essay"
+     ]
+    },
+    {
+     "before": "One thing the librarian might do is reserve the book; another is find ",
+     "after": ".",
+     "accept": [
+      "another copy",
+      "a different copy",
+      "a second copy",
+      "other copy",
+      "copy somewhere else"
+     ]
+    }
+   ]
+  },
+  "turns": [
+   {
+    "seg": "turn-1",
+    "line": "Hi, can I help you find something?",
+    "options": [
+     "Yes, please. Where can I print my essay in the library?",
+     "No, thanks. I'm just waiting here for a friend who's studying upstairs on the second floor.",
+     "Yes, please. I'd like to return a book that is two weeks overdue.",
+     "Yes, please. I need a book for my essay, but the catalog says it's checked out."
+    ],
+    "correct": 3,
+    "reason": "It explains the problem clearly; the others raise different needs."
+   },
+   {
+    "seg": "turn-2",
+    "line": "Let me look it up. Yes, it's due back in ten days. When is your essay due?",
+    "options": [
+     "I'm not sure, but I'll probably ask for an extension anyway.",
+     "It's due in a week, so ten days is too late for me.",
+     "It's due tomorrow, so I'll just write it without the book.",
+     "It's due in a month, so ten days will be fine for me."
+    ],
+    "correct": 1,
+    "reason": "It answers and identifies the timing problem; the others contradict the scenario or avoid the question."
+   },
+   {
+    "seg": "turn-3",
+    "line": "I see. We could request a copy from another university library. That usually takes three to four days.",
+    "options": [
+     "That would work. Is there a charge for that service?",
+     "No, thanks. I don't like using books from other universities.",
+     "That would work, but could you also find the quotations I need?",
+     "Four days is too long. I'll just wait ten days for the library's copy."
+    ],
+    "correct": 0,
+    "reason": "It accepts and asks a sensible question; the others are illogical or make an inappropriate request."
+   },
+   {
+    "seg": "turn-4",
+    "line": "No, it's free for students. Also, the book has an electronic version you can read online right now.",
+    "options": [
+     "I prefer not to read online, so please cancel the request as well.",
+     "Great. Could you print the whole e-book for me, then?",
+     "Oh, that's perfect. Could you show me how to access it?",
+     "That's fine, but I'd still prefer to wait for the printed copy."
+    ],
+    "correct": 2,
+    "reason": "It reacts to the best solution and asks for help; the others ignore the urgency or make an unreasonable request."
+   },
+   {
+    "seg": "turn-5",
+    "line": "Of course. Just log in with your student number and search the e-book collection.",
+    "options": [
+     "I don't know my student number. Could I log in with yours?",
+     "Great, thank you. I'll use the e-book for now and still request a printed copy.",
+     "That's too complicated. I'll come back next semester.",
+     "Thanks, but I think I'll just wait the ten days for the printed copy after all."
+    ],
+    "correct": 1,
+    "reason": "It confirms a sensible plan; the others are inappropriate, ignore the deadline or give up."
+   }
+  ],
+  "summarize": {
+   "prompt": "In your own words, summarize the conversation you just had.",
+   "reference": "A student needed a book for an essay due in a week, but the library copy was checked out for ten more days. The librarian offered to request a free copy from another university, which takes three to four days, and pointed out that an electronic version is available. The student will read the e-book online with his student number and also request a printed copy.",
+   "keyPoints": [
+    "A student needed a book for an essay due in a week, but the library copy was checked out for ten more days.",
+    "The librarian offered to request a free copy from another university, which takes three to four days, and pointed out that an electronic version is available.",
+    "The student will read the e-book online with his student number and also request a printed copy."
+   ]
+  }
+ },
+ "rr476-il-15": {
+  "kind": "student-student",
+  "takerVoiced": false,
+  "scenario": {
+   "register": "casual",
+   "setting": "The photography club room",
+   "speakerName": "Hannah",
+   "youAre": "a new member of the club"
+  },
+  "complete": {
+   "seg": "scenario",
+   "script": "You have just joined the university's photography club. Hannah, the club president, is telling you about the club's activities, including a weekend trip and an exhibition at the end of the semester.",
+   "sentences": [
+    {
+     "before": "Hannah is in charge of the club: she is its ",
+     "after": ".",
+     "accept": [
+      "president",
+      "club president",
+      "leader",
+      "head"
+     ]
+    },
+    {
+     "before": "This semester, the members will travel together on a ",
+     "after": ".",
+     "accept": [
+      "weekend trip",
+      "trip",
+      "weekend away",
+      "trip at the weekend"
+     ]
+    },
+    {
+     "before": "When the semester ends, the club will hold ",
+     "after": ".",
+     "accept": [
+      "an exhibition",
+      "exhibition",
+      "a photography exhibition",
+      "a photo exhibition",
+      "an exhibit",
+      "a show"
+     ]
+    }
+   ]
+  },
+  "turns": [
+   {
+    "seg": "turn-1",
+    "line": "Welcome to the club! Have you done much photography before?",
+    "options": [
+     "Not really. I don't like taking photos, but my friend asked me to join.",
+     "Yes, quite a lot. I've worked as a professional wedding photographer for several years now.",
+     "A little. I'd like to sell my photos to the club, if that's possible.",
+     "Thanks! A little. I mostly take photos on my phone, but I've just bought my first proper camera."
+    ],
+    "correct": 3,
+    "reason": "It answers honestly and naturally; the others contradict the beginner scenario or show no interest."
+   },
+   {
+    "seg": "turn-2",
+    "line": "That's great. We run beginner workshops every Monday evening. Would you be interested?",
+    "options": [
+     "Monday's not good for me, so I'll just skip all the workshops.",
+     "Maybe. Do I have to bring my own computer to each workshop?",
+     "Definitely. What time do they start?",
+     "No, thanks. I already know everything about photography."
+    ],
+    "correct": 2,
+    "reason": "It accepts and asks a relevant follow-up; the others are arrogant, off-target or negative."
+   },
+   {
+    "seg": "turn-3",
+    "line": "Seven o'clock, in room 12 of the arts building. Also, we have a trip to the coast next month. Would you like to come?",
+    "options": [
+     "That sounds fun. How much does it cost?",
+     "Sounds fun, but I've already been to the coast, so I'll stay here.",
+     "I'd like to come, but only if the club pays for everything.",
+     "The coast is too far. Could the club organize a trip to the city instead?"
+    ],
+    "correct": 0,
+    "reason": "It shows interest and asks a practical question; the others are unhelpful or demanding."
+   },
+   {
+    "seg": "turn-4",
+    "line": "It's about forty dollars, including transport. The club pays for the accommodation.",
+    "options": [
+     "That's reasonable. Can I pay next year, after the trip?",
+     "That's reasonable. Can I sign up today?",
+     "That's too expensive for a weekend. I'll take my own car instead.",
+     "Does that include accommodation, or will I need to book a hotel?"
+    ],
+    "correct": 1,
+    "reason": "It responds sensibly and takes action; the others are unreasonable, or ask about what has already been explained."
+   },
+   {
+    "seg": "turn-5",
+    "line": "Yes, just write your name on this list. And remember, everyone can submit two photos for our exhibition in December.",
+    "options": [
+     "Great. I'll submit about twenty photos so you can choose the best.",
+     "I'd prefer not to submit anything. I don't like people seeing my work.",
+     "Great, I'll start taking photos for it on the trip.",
+     "Can I submit photos that my friend took during the summer?"
+    ],
+    "correct": 2,
+    "reason": "It links the information positively; the others break the two-photo rule or misuse the exhibition."
+   }
+  ],
+  "summarize": {
+   "prompt": "In your own words, summarize the conversation you just had.",
+   "reference": "A new member joined the photography club and met Hannah, the president. He has mostly used his phone but has just bought a camera. Beginner workshops take place every Monday at seven in room 12 of the arts building. He signed up for next month's coast trip, which costs about forty dollars including transport, and he plans to take photos there for the December exhibition, where members may submit two photos.",
+   "keyPoints": [
+    "A new member joined the photography club and met Hannah, the president.",
+    "He has mostly used his phone but has just bought a camera.",
+    "Beginner workshops take place every Monday at seven in room 12 of the arts building.",
+    "He signed up for next month's coast trip, which costs about forty dollars including transport, and he plans to take photos there for the December exhibition, where members may submit two photos."
+   ]
+  }
+ },
+ "rr476-rac-07": {
+  "passage": [
+   {
+    "kind": "text",
+    "text": "Wetlands were once widely regarded as wasteland, fit only to be drained and built upon. Scientists now"
+   },
+   {
+    "kind": "blank",
+    "id": "b1",
+    "visiblePrefix": "recog",
+    "missingLetters": "nize"
+   },
+   {
+    "kind": "text",
+    "text": "that"
+   },
+   {
+    "kind": "blank",
+    "id": "b2",
+    "visiblePrefix": "the",
+    "missingLetters": "se"
+   },
+   {
+    "kind": "text",
+    "text": "marshes,"
+   },
+   {
+    "kind": "blank",
+    "id": "b3",
+    "visiblePrefix": "swa",
+    "missingLetters": "mps"
+   },
+   {
+    "kind": "text",
+    "text": "and"
+   },
+   {
+    "kind": "blank",
+    "id": "b4",
+    "visiblePrefix": "bo",
+    "missingLetters": "gs"
+   },
+   {
+    "kind": "text",
+    "text": "provide a"
+   },
+   {
+    "kind": "blank",
+    "id": "b5",
+    "visiblePrefix": "remar",
+    "missingLetters": "kable"
+   },
+   {
+    "kind": "text",
+    "text": "range"
+   },
+   {
+    "kind": "blank",
+    "id": "b6",
+    "visiblePrefix": "o",
+    "missingLetters": "f"
+   },
+   {
+    "kind": "text",
+    "text": "services. They"
+   },
+   {
+    "kind": "blank",
+    "id": "b7",
+    "visiblePrefix": "ac",
+    "missingLetters": "t"
+   },
+   {
+    "kind": "text",
+    "text": "as"
+   },
+   {
+    "kind": "blank",
+    "id": "b8",
+    "visiblePrefix": "natu",
+    "missingLetters": "ral"
+   },
+   {
+    "kind": "text",
+    "text": "sponges,"
+   },
+   {
+    "kind": "blank",
+    "id": "b9",
+    "visiblePrefix": "absor",
+    "missingLetters": "bing"
+   },
+   {
+    "kind": "text",
+    "text": "heavy"
+   },
+   {
+    "kind": "blank",
+    "id": "b10",
+    "visiblePrefix": "rain",
+    "missingLetters": "fall"
+   },
+   {
+    "kind": "text",
+    "text": "and"
+   },
+   {
+    "kind": "blank",
+    "id": "b11",
+    "visiblePrefix": "redu",
+    "missingLetters": "cing"
+   },
+   {
+    "kind": "text",
+    "text": "the"
+   },
+   {
+    "kind": "blank",
+    "id": "b12",
+    "visiblePrefix": "ri",
+    "missingLetters": "sk"
+   },
+   {
+    "kind": "text",
+    "text": "of"
+   },
+   {
+    "kind": "blank",
+    "id": "b13",
+    "visiblePrefix": "floo",
+    "missingLetters": "ding"
+   },
+   {
+    "kind": "text",
+    "text": "downstream. Their"
+   },
+   {
+    "kind": "blank",
+    "id": "b14",
+    "visiblePrefix": "pla",
+    "missingLetters": "nts"
+   },
+   {
+    "kind": "text",
+    "text": "and"
+   },
+   {
+    "kind": "blank",
+    "id": "b15",
+    "visiblePrefix": "soi",
+    "missingLetters": "ls"
+   },
+   {
+    "kind": "text",
+    "text": "filter"
+   },
+   {
+    "kind": "blank",
+    "id": "b16",
+    "visiblePrefix": "pollu",
+    "missingLetters": "tants"
+   },
+   {
+    "kind": "text",
+    "text": "from"
+   },
+   {
+    "kind": "blank",
+    "id": "b17",
+    "visiblePrefix": "wat",
+    "missingLetters": "er"
+   },
+   {
+    "kind": "text",
+    "text": "before"
+   },
+   {
+    "kind": "blank",
+    "id": "b18",
+    "visiblePrefix": "i",
+    "missingLetters": "t"
+   },
+   {
+    "kind": "text",
+    "text": "reaches"
+   },
+   {
+    "kind": "blank",
+    "id": "b19",
+    "visiblePrefix": "riv",
+    "missingLetters": "ers"
+   },
+   {
+    "kind": "text",
+    "text": "and"
+   },
+   {
+    "kind": "blank",
+    "id": "b20",
+    "visiblePrefix": "lak",
+    "missingLetters": "es",
+    "suffix": "."
+   },
+   {
+    "kind": "text",
+    "text": "Many wetlands also store large quantities of carbon, so protecting them can contribute to efforts to limit climate change."
+   }
+  ]
+ },
+ "rr476-rac-17": {
+  "passage": [
+   {
+    "kind": "text",
+    "text": "Vaccines are designed to prepare the immune system for an infection before it occurs. Most vaccines"
+   },
+   {
+    "kind": "blank",
+    "id": "b1",
+    "visiblePrefix": "cont",
+    "missingLetters": "ain"
+   },
+   {
+    "kind": "text",
+    "text": "a weakened"
+   },
+   {
+    "kind": "blank",
+    "id": "b2",
+    "visiblePrefix": "o",
+    "missingLetters": "r"
+   },
+   {
+    "kind": "text",
+    "text": "inactive"
+   },
+   {
+    "kind": "blank",
+    "id": "b3",
+    "visiblePrefix": "fo",
+    "missingLetters": "rm"
+   },
+   {
+    "kind": "text",
+    "text": "of a"
+   },
+   {
+    "kind": "blank",
+    "id": "b4",
+    "visiblePrefix": "ge",
+    "missingLetters": "rm",
+    "suffix": ","
+   },
+   {
+    "kind": "text",
+    "text": "or a"
+   },
+   {
+    "kind": "blank",
+    "id": "b5",
+    "visiblePrefix": "harm",
+    "missingLetters": "less"
+   },
+   {
+    "kind": "text",
+    "text": "part"
+   },
+   {
+    "kind": "blank",
+    "id": "b6",
+    "visiblePrefix": "o",
+    "missingLetters": "f"
+   },
+   {
+    "kind": "text",
+    "text": "it. When"
+   },
+   {
+    "kind": "blank",
+    "id": "b7",
+    "visiblePrefix": "th",
+    "missingLetters": "e"
+   },
+   {
+    "kind": "text",
+    "text": "body"
+   },
+   {
+    "kind": "blank",
+    "id": "b8",
+    "visiblePrefix": "encou",
+    "missingLetters": "nters"
+   },
+   {
+    "kind": "text",
+    "text": "this"
+   },
+   {
+    "kind": "blank",
+    "id": "b9",
+    "visiblePrefix": "mate",
+    "missingLetters": "rial",
+    "suffix": ","
+   },
+   {
+    "kind": "text",
+    "text": "it"
+   },
+   {
+    "kind": "blank",
+    "id": "b10",
+    "visiblePrefix": "prod",
+    "missingLetters": "uces"
+   },
+   {
+    "kind": "text",
+    "text": "antibodies"
+   },
+   {
+    "kind": "blank",
+    "id": "b11",
+    "visiblePrefix": "an",
+    "missingLetters": "d"
+   },
+   {
+    "kind": "text",
+    "text": "memory"
+   },
+   {
+    "kind": "blank",
+    "id": "b12",
+    "visiblePrefix": "cel",
+    "missingLetters": "ls"
+   },
+   {
+    "kind": "text",
+    "text": "that"
+   },
+   {
+    "kind": "blank",
+    "id": "b13",
+    "visiblePrefix": "recog",
+    "missingLetters": "nize"
+   },
+   {
+    "kind": "text",
+    "text": "the"
+   },
+   {
+    "kind": "blank",
+    "id": "b14",
+    "visiblePrefix": "spec",
+    "missingLetters": "ific"
+   },
+   {
+    "kind": "text",
+    "text": "threat. If"
+   },
+   {
+    "kind": "blank",
+    "id": "b15",
+    "visiblePrefix": "th",
+    "missingLetters": "e"
+   },
+   {
+    "kind": "text",
+    "text": "person"
+   },
+   {
+    "kind": "blank",
+    "id": "b16",
+    "visiblePrefix": "i",
+    "missingLetters": "s"
+   },
+   {
+    "kind": "text",
+    "text": "later"
+   },
+   {
+    "kind": "blank",
+    "id": "b17",
+    "visiblePrefix": "expo",
+    "missingLetters": "sed"
+   },
+   {
+    "kind": "text",
+    "text": "to"
+   },
+   {
+    "kind": "blank",
+    "id": "b18",
+    "visiblePrefix": "th",
+    "missingLetters": "e"
+   },
+   {
+    "kind": "text",
+    "text": "real"
+   },
+   {
+    "kind": "blank",
+    "id": "b19",
+    "visiblePrefix": "dise",
+    "missingLetters": "ase",
+    "suffix": ","
+   },
+   {
+    "kind": "text",
+    "text": "the"
+   },
+   {
+    "kind": "blank",
+    "id": "b20",
+    "visiblePrefix": "imm",
+    "missingLetters": "une"
+   },
+   {
+    "kind": "text",
+    "text": "system"
+   },
+   {
+    "kind": "blank",
+    "id": "b21",
+    "visiblePrefix": "ca",
+    "missingLetters": "n"
+   },
+   {
+    "kind": "text",
+    "text": "respond"
+   },
+   {
+    "kind": "blank",
+    "id": "b22",
+    "visiblePrefix": "fa",
+    "missingLetters": "r"
+   },
+   {
+    "kind": "text",
+    "text": "more"
+   },
+   {
+    "kind": "blank",
+    "id": "b23",
+    "visiblePrefix": "rapi",
+    "missingLetters": "dly"
+   },
+   {
+    "kind": "text",
+    "text": "and"
+   },
+   {
+    "kind": "blank",
+    "id": "b24",
+    "visiblePrefix": "effect",
+    "missingLetters": "ively",
+    "suffix": "."
+   },
+   {
+    "kind": "text",
+    "text": "Widespread vaccination has made several once common diseases rare in many parts of the world."
+   }
+  ]
+ }
+}

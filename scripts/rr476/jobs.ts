@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { build, type Built, type Pack } from "../../src/lib/rr476/build";
 
 const ROOT = process.cwd();
-export const PACK_MD5 = "b2044014fd4c4cafaf8884667d55e841";
+export const PACK_MD5 = "72f0cf85c668c865474bcc9dfddfb0e9";
 export const PUBLIC_AUDIO = join(ROOT, "public", "audio", "rr476");
 export const WORK = join(ROOT, "scripts", "rr476", "_work");
 export const MODELS_FILE = join(ROOT, "src", "content", "rr476", "models.json");
