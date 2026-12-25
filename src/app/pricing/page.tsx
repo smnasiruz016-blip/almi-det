@@ -10,7 +10,7 @@ import { Icon } from "@/lively/icons";
 export const metadata: Metadata = {
   title: "Pricing — try free for 48 hours, no card",
   description:
-    "AlmiDET Pro — try free for 48 hours, no card. Then $12/month. Cancel anytime. Objective Reading and Listening practice is always free. Honest AI feedback on writing and speaking, a full mock test, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
+    "AlmiDET Pro — try free for 48 hours, no card. Then $15/month. Cancel anytime. Objective Reading and Listening practice is always free. Honest AI feedback on writing and speaking, a full mock test, and Listening, Speaking, Reading and Writing estimates on the 10–160 scale.",
 };
 
 const FEATURES = [
@@ -45,11 +45,11 @@ export default async function PricingPage({
           {/* RR-495 A4: a signed-in learner's 48 hours began at sign-up; they are not offered them again */}
           {user ? (
             <>
-              <span className="lv-accent-text">$12/month</span> unlocks the AI feedback and the timed mocks.
+              <span className="lv-accent-text">$15/month</span> unlocks the AI feedback and the timed mocks.
             </>
           ) : (
             <>
-              Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $12/month.
+              Try free for <span className="lv-accent-text">48 hours</span>, no card. Then $15/month.
             </>
           )}
         </h1>
@@ -75,7 +75,7 @@ export default async function PricingPage({
         <div className="mx-auto grid max-w-md gap-6">
           <PlanCard
             name="Pro"
-            price="$12"
+            price="$15"
             period="/month"
             blurb="One subscription. Cancel anytime."
             features={FEATURES}
@@ -87,7 +87,7 @@ export default async function PricingPage({
         </div>
 
         <p className="mt-10 text-center text-xs text-almi-text-muted">
-          No card for the free 48 hours. When you unlock, $12 is charged at checkout and then monthly; cancel anytime from your account.
+          No card for the free 48 hours. When you unlock, $15 is charged at checkout and then monthly; cancel anytime from your account.
         </p>
         {/* RR-460: the free part, worded from what the code does (src/lib/billing/free-part.ts) */}
         <p className="mx-auto mt-3 max-w-2xl text-center text-xs text-almi-text-muted" data-free-part>

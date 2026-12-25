@@ -51,10 +51,10 @@ const STEPS = [
 ] as const;
 
 // RR-495 A4: a signed-in learner's 48 hours began when the account was made (src/lib/billing/taste.ts), so they are never offered them.
-const TASTE_LINE = "Try free for 48 hours, no card. Then $12/month. Cancel anytime.";
-const PRICE_SIGNED_IN = "$12/month unlocks the AI feedback and the timed mocks. Cancel anytime.";
+const TASTE_LINE = "Try free for 48 hours, no card. Then $15/month. Cancel anytime.";
+const PRICE_SIGNED_IN = "$15/month unlocks the AI feedback and the timed mocks. Cancel anytime.";
 const COST_SIGNED_IN =
-  "The objective Reading and Listening tasks are free. Everything else is $12/month. Cancel anytime. No hidden fees.";
+  "The objective Reading and Listening tasks are free. Everything else is $15/month. Cancel anytime. No hidden fees.";
 
 const PRICING_LINES = [
   "Every task type of the 2026 test, plus extra practice in older formats",
@@ -104,7 +104,7 @@ const FAQ = [
   },
   {
     q: "How much does AlmiDET cost?",
-    a: "The objective Reading and Listening tasks are free, with no account. For everything else: try free for 48 hours, no card. Then $12/month. Cancel anytime. No hidden fees.",
+    a: "The objective Reading and Listening tasks are free, with no account. For everything else: try free for 48 hours, no card. Then $15/month. Cancel anytime. No hidden fees.",
   },
 ] as const;
 
@@ -217,8 +217,8 @@ export default async function Home() {
         }
         note={
           <BySignIn
-            signedOut="Reading and Listening tasks always free. AI feedback: try free for 48 hours, no card. Then $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
-            signedIn="Reading and Listening tasks always free. AI feedback and the timed mocks: $12/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+            signedOut="Reading and Listening tasks always free. AI feedback: try free for 48 hours, no card. Then $15/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
+            signedIn="Reading and Listening tasks always free. AI feedback and the timed mocks: $15/month · Cancel anytime · Original material, never copied from Duolingo · Part of the AlmiWorld family"
           />
         }
         art={<DashboardPicture />}
@@ -317,7 +317,7 @@ export default async function Home() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 id="final-h" className="lv-h2">Practice honestly. Walk in ready.</h2>
           <p className="lv-lead mt-4">The 2026 task types, honest subscore ranges, original material. Reading and Listening tasks are always free;{" "}
-            <BySignIn signedOut="AI feedback is free to try for 48 hours, no card." signedIn="AI feedback and the timed mocks are $12/month." />
+            <BySignIn signedOut="AI feedback is free to try for 48 hours, no card." signedIn="AI feedback and the timed mocks are $15/month." />
           </p>
           <div className="mt-9">
             <BySignIn

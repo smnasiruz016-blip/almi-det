@@ -81,7 +81,7 @@ export async function createCheckoutSession(input: {
     customer: customerId,
     line_items: [{ price: input.priceId, quantity: 1 }],
     subscription_data: {
-      // RR-397: no card trial on a new checkout ($12 now, then monthly); trialForNewCheckout() returns {}
+      // RR-397: no card trial on a new checkout ($15 now, then monthly); trialForNewCheckout() returns {}
       ...trialForNewCheckout(),
       metadata: { userId: input.userId, plan: planLabel, product: "almi-det" },
     },

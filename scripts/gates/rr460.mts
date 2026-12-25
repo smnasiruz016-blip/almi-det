@@ -133,7 +133,7 @@ function rules(): Result[] {
 
   // O · offer free part
   const home = S("src/app/page.tsx"), pricing = S("src/app/pricing/page.tsx");
-  ok("O1", /FREE_PART_LINE/.test(strip(home)) && /\{FREE_PART_LINE\}/.test(strip(pricing)) && /Try free for 48 hours, no card\. Then \$12\/month\. Cancel anytime\./.test(home),
+  ok("O1", /FREE_PART_LINE/.test(strip(home)) && /\{FREE_PART_LINE\}/.test(strip(pricing)) && /Try free for 48 hours, no card\. Then \$15\/month\. Cancel anytime\./.test(home),
     "O1 home and pricing show the offer line and the free part (free-part.ts)", "a page lacks FREE_PART_LINE or the offer line");
   if (registry && freePart) {
     const T = registry.DET_TASKS;

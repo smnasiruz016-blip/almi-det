@@ -137,7 +137,7 @@ export default async function TaskStartPage({
         <div className="rounded-xl border border-almi-accent/40 bg-almi-accent/10 px-4 py-3 text-sm text-almi-ink">
           AI feedback on this task is part of AlmiDET Pro.{" "}
           <a href="/pricing" className="font-semibold underline">
-            Unlock for $12/month
+            Unlock for $15/month
           </a>{" "}
           — the objective Reading and Listening tasks are always free.
         </div>
