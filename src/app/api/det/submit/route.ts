@@ -170,7 +170,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     } else if (!hasPaidAccess(user) && !isAlwaysFree(attempt.taskType)) {
       // RR-397: paid only. RR-476: Interactive Listening is free to practice; without Pro its summary is not rated by AI (aiAllowed).
       return NextResponse.json(
-        { ok: false, error: "AI feedback on this task is part of AlmiDET Pro. Unlock for $12/month.", upgradeUrl: "/pricing" },
+        { ok: false, error: "AI feedback on this task is part of AlmiDET Pro. Unlock for $15/month.", upgradeUrl: "/pricing" },
         { status: 402 },
       );
     }

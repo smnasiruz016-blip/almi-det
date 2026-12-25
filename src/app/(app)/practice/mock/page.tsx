@@ -56,7 +56,7 @@ export default async function MockStartPage() {
       {needsPaid ? (
         <p className="rounded-xl border border-almi-accent/40 bg-almi-accent/10 px-4 py-3 text-base text-almi-ink">
           The mocks include AI feedback and are part of AlmiDET Pro.{" "}
-          <Link href="/pricing" className="font-semibold underline">Unlock for $12/month</Link>. The Reading and Listening tasks stay{" "}
+          <Link href="/pricing" className="font-semibold underline">Unlock for $15/month</Link>. The Reading and Listening tasks stay{" "}
           <Link href="/practice" className="font-semibold underline">free to practice</Link>.
         </p>
       ) : (

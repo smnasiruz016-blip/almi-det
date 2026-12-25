@@ -220,7 +220,7 @@ export function SpeakAboutPhotoComposer({
         <div className="rounded-xl border border-almi-accent/40 bg-almi-accent/10 px-4 py-3 text-sm text-almi-ink">
           AI feedback is part of AlmiDET Pro.{" "}
           <a href="/pricing" className="font-semibold underline">
-            Unlock for $12/month
+            Unlock for $15/month
           </a>
           .
         </div>

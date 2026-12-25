@@ -43,7 +43,7 @@ export function PricingCheckoutButton({
         className="lv-btn lv-btn-primary w-full disabled:opacity-60"
         style={{ borderRadius: 9999 }}
       >
-        {loading ? "Starting…" : disabled ? "Checkout unavailable" : "Unlock for $12/month"}
+        {loading ? "Starting…" : disabled ? "Checkout unavailable" : "Unlock for $15/month"}
       </button>
       {err && <p className="mt-2 text-xs text-almi-coral-deep">{err}</p>}
     </div>
